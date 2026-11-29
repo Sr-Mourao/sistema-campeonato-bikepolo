@@ -113,6 +113,21 @@ export default function TorneioDashboard({ torneio, onChange }: Props) {
     setAcaoEmCurso(false)
   }
 
+  // Inscritos = times atuais da categoria (o torneio pode ter sido criado antes da importação).
+  async function atualizarInscritos() {
+    setAcaoEmCurso(true); setErro('')
+    try { await torneioApi.sincronizarParticipantes(torneio.id); onChange() }
+    catch (e) { setErro(getErrorMessage(e, 'Não foi possível atualizar os times inscritos.')) }
+    setAcaoEmCurso(false)
+  }
+
+  async function gerarPrimeiraFase() {
+    setAcaoEmCurso(true); setErro('')
+    try { await torneioApi.gerarRoundRobinStrict(torneio.id); onChange(); await carregarJogos() }
+    catch (e) { setErro(getErrorMessage(e, 'Não foi possível gerar a 1ª fase.')) }
+    setAcaoEmCurso(false)
+  }
+
   async function simularPendentes() {
     if (!slotAtual?.fase) return
     const jogoComFase = (jogos ?? []).find(j => !j.is_bye)
@@ -225,7 +240,14 @@ export default function TorneioDashboard({ torneio, onChange }: Props) {
         )}
 
         {roundRobin && roundRobinFases.length === 0 && (
-          <button className="adm-btn-primary" disabled={acaoEmCurso} onClick={() => acao(() => torneioApi.gerarRoundRobin(torneio.id))}>GERAR PRIMEIRA FASE · TODOS CONTRA TODOS</button>
+          <>
+            <span className="trn-fp-hint" style={{ alignSelf: 'center' }}>
+              Times inscritos: <b>{torneio.participantes.length}</b> de {formato.participantes}
+              {torneio.participantes.length > 0 && ` (${torneio.participantes.map(p => p.nome).join(', ')})`}
+            </span>
+            <button className="adm-btn" disabled={acaoEmCurso} onClick={atualizarInscritos}>ATUALIZAR TIMES INSCRITOS</button>
+            <button className="adm-btn-primary" disabled={acaoEmCurso} onClick={gerarPrimeiraFase}>GERAR PRIMEIRA FASE · TODOS CONTRA TODOS</button>
+          </>
         )}
         {roundRobin && roundRobinCompleto && torneio.estado !== 'CLASSIFICACAO_FECHADA' && !faseDouble && (
           <button className="adm-btn-primary" disabled={acaoEmCurso} onClick={() => acao(() => torneioApi.fecharClassificacao(torneio.id))}>FECHAR CLASSIFICAÇÃO E CONGELAR SEEDS</button>

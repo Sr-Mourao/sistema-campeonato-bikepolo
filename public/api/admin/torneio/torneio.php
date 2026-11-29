@@ -101,6 +101,11 @@ if ($method === 'POST') {
             respond(['ok' => true] + $r);
         }
 
+        if ($action === 'sincronizar_participantes') {
+            $torneio = torneioOu404($db, $body['torneio_id'] ?? 0);
+            respond(['ok' => true] + sincronizarParticipantes($db, (int)$torneio['id'], $usuario));
+        }
+
         if ($action === 'mover_jogo') {
             $torneio = torneioOu404($db, $body['torneio_id'] ?? 0);
             $r = moverJogo($db, (int)$torneio['id'], (int)($body['jogo_id'] ?? 0), (string)($body['direcao'] ?? ''), $usuario);

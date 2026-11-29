@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/formato.php';
+require_once __DIR__ . '/setup.php'; // sincronizarParticipantes()
 
 /**
  * Circle method. O null existe apenas durante o cálculo do calendário e nunca é
@@ -40,7 +41,15 @@ function gerarPrimeiraFaseRoundRobin(PDO $db, int $torneioId, string $usuario): 
     if (!$torneio || !formatoEhRoundRobin($torneio)) throw new RuntimeException('Este torneio não usa o formato todos contra todos.');
     $esperados = formatoParticipantes($torneio);
     $participantes = getParticipantes($db, $torneioId);
-    if (count($participantes) !== $esperados) throw new RuntimeException("O todos contra todos deste formato requer exatamente $esperados times ativos (há " . count($participantes) . ').');
+    if (count($participantes) !== $esperados && torneioSemFases($db, $torneioId)) {
+        // Torneio criado antes de os times existirem (ex.: importação do Poloperator depois):
+        // nada foi gerado ainda, então os inscritos passam a ser os times atuais da categoria.
+        sincronizarParticipantes($db, $torneioId, $usuario);
+        $participantes = getParticipantes($db, $torneioId);
+    }
+    if (count($participantes) !== $esperados) {
+        throw new RuntimeException("O todos contra todos deste formato requer exatamente $esperados times na categoria " . $torneio['categoria'] . ' (há ' . count($participantes) . '). Confira a lista em Admin → Times.');
+    }
     $ids = array_map(fn($p) => (int)$p['time_id'], $participantes);
     $rodadas = montarRoundRobin($ids);
 
