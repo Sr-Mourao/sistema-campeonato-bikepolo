@@ -11,7 +11,7 @@ export interface SiteNavLink {
 export const SITE_NAV_LINKS: SiteNavLink[] = [
   { label: 'Resultados', href: '/torneio/resultados' },
   { label: 'Torneio', href: '/torneio' },
-  { label: 'Equipes', href: '/equipes', hidden: true }, // reativar depois
+  { label: 'Equipes', href: '/equipes' },
   { label: 'Regulamento', href: '/torneio?aba=regulamento', hidden: true }, // reativar depois
   { label: 'Lojinha', href: '/lojinha' },
   { label: 'Apoie', href: '/apoie', hidden: true }, // reativar depois

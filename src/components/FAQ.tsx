@@ -353,8 +353,7 @@ export function HomeQuickLinks() {
       href: '/torneio',
       label: 'Acompanhar o torneio',
       description: 'Partidas, classificação e chaves oficiais do campeonato.',
-      // Largura total: com Equipes oculto, o torneio não divide mais a linha.
-      className: 'home-link-card--tournament home-link-card--wide',
+      className: 'home-link-card--tournament',
       icon: <Trophy size={34} strokeWidth={2.1} />,
     },
     {

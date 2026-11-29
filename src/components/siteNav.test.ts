@@ -12,13 +12,13 @@ describe('navegação pública do campeonato', () => {
     expect(SITE_NAV_LINKS.some(link => link.href === '/carteira')).toBe(false)
   })
 
-  it('oculta temporariamente Equipes, Regulamento, Apoie, Dúvidas, o menu Mais e a Área da Pessoa Atleta', () => {
-    expect(linksVisiveis(SITE_NAV_LINKS).map(link => link.label)).toEqual(['Resultados', 'Torneio', 'Lojinha'])
+  it('oculta temporariamente Regulamento, Apoie, Dúvidas, o menu Mais e a Área da Pessoa Atleta', () => {
+    expect(linksVisiveis(SITE_NAV_LINKS).map(link => link.label)).toEqual(['Resultados', 'Torneio', 'Equipes', 'Lojinha'])
     expect(linksVisiveis(SITE_NAV_SECONDARY_LINKS)).toEqual([])
     expect(SITE_NAV_CTA.hidden).toBe(true)
-    for (const href of ['/equipes', '/torneio?aba=regulamento', '/apoie', '/faq', '/carteira', '/inscricoes', '/minha-inscricao']) {
+    for (const href of ['/torneio?aba=regulamento', '/apoie', '/faq', '/carteira', '/inscricoes', '/minha-inscricao']) {
       expect(hrefOculto(href)).toBe(true)
     }
-    for (const href of ['/torneio/resultados', '/torneio', '/lojinha']) expect(hrefOculto(href)).toBe(false)
+    for (const href of ['/torneio/resultados', '/torneio', '/equipes', '/lojinha']) expect(hrefOculto(href)).toBe(false)
   })
 })
