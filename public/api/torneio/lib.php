@@ -694,3 +694,10 @@ function resolverPodioOficial(array $torneio, array $jogos): array {
     }
     return $podio;
 }
+
+/** true enquanto nenhuma fase (rodada, Repescagem, Double…) foi gerada no torneio. */
+function torneioSemFases(PDO $db, int $torneioId): bool {
+    $stmt = $db->prepare('SELECT COUNT(*) FROM torneio_fases WHERE torneio_id = ?');
+    $stmt->execute([$torneioId]);
+    return (int)$stmt->fetchColumn() === 0;
+}

@@ -197,6 +197,8 @@ export const torneioApi = {
   gerarRepescagem: (torneio_id: number) => adminPost<{ ok: true }>(`${API}/torneio.php`, { action: 'gerar_repescagem', torneio_id }),
   gerarDouble: (torneio_id: number) => adminPost<{ ok: true }>(`${API}/torneio.php`, { action: 'gerar_double', torneio_id }),
   gerarRoundRobin: (torneio_id: number) => adminPost<{ ok: true; codigos: string[]; rodadas: number }>(`${API}/round-robin.php`, { torneio_id }),
+  /** Mesma chamada, mas lança o erro do backend (para mostrar a mensagem real ao admin). */
+  gerarRoundRobinStrict: (torneio_id: number) => adminPostStrict<{ ok: true; codigos: string[]; rodadas: number }>(`${API}/round-robin.php`, { torneio_id }),
 
   sugerirSwiss: (torneio_id: number, rodada: number, opts?: { modo?: string; bye_time_id?: number }) => {
     const qs = new URLSearchParams({ torneio_id: String(torneio_id), rodada: String(rodada) })
@@ -229,6 +231,9 @@ export const torneioApi = {
     adminPost<{ ok: true }>(`${API}/sumula.php`, { action: 'remover_evento', torneio_id, tipo, evento_id }),
   recalcularPlacar: (torneio_id: number, jogo_id: number) =>
     adminPost<{ ok: true; placar_a: number; placar_b: number }>(`${API}/sumula.php`, { action: 'recalcular_placar', torneio_id, jogo_id }),
+  /** Reinscreve os times atuais da categoria (só antes de gerar a 1ª fase). */
+  sincronizarParticipantes: (torneio_id: number) =>
+    adminPostStrict<{ ok: true; antes: number; depois: number; times: string[] }>(`${API}/torneio.php`, { action: 'sincronizar_participantes', torneio_id }),
   /** Troca a ordem do jogo com o vizinho da mesma rodada (só 1ª fase, jogos não iniciados). */
   moverJogo: (torneio_id: number, jogo_id: number, direcao: 'cima' | 'baixo') =>
     adminPostStrict<{ ok: true; codigo: string; trocado_com: string }>(`${API}/torneio.php`, { action: 'mover_jogo', torneio_id, jogo_id, direcao }),

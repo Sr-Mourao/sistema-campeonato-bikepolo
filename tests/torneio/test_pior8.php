@@ -250,3 +250,67 @@ function test_pior8_double_nao_troca_ordem(): void {
     assertThrowsT(fn() => moverJogo($db, $id, (int)jogoPorCodigo($db, $id, 'QB')['id'], 'cima', 'teste'), 'Double mantém a ordem operacional');
     echo "OK: test_pior8_double_nao_troca_ordem\n";
 }
+
+/** 8 times do Poloperator (fixos, sem rede), com 3 atletas cada. */
+function poloOitoTimes(): array {
+    $times = [];
+    for ($t = 1; $t <= 8; $t++) {
+        $players = [];
+        for ($p = 1; $p <= 3; $p++) $players[] = ['id' => "p$t-$p", 'name' => "Atleta $t.$p"];
+        $times[] = ['id' => "pt$t", 'name' => "Time $t", 'players' => $players];
+    }
+    shuffle($times); // a ordem do Poloperator não define o seed
+    return $times;
+}
+
+// Cenário do servidor: "Criar Misto" ANTES da importação → torneio com 0 inscritos.
+function test_pior8_torneio_criado_antes_dos_times_gera_primeira_fase(): void {
+    $db = testDb();
+    $id = criarTorneioPreset($db, 'misto', 'teste');
+    assertEqualsT(0, count(getParticipantes($db, $id)), 'torneio nasce vazio');
+    criarTimesDoPoloperator($db, 'misto', poloOitoTimes(), []);
+
+    $r = gerarPrimeiraFaseRoundRobin($db, $id, 'teste');
+    assertEqualsT(28, count($r['codigos']), 'gera os 28 jogos');
+    assertEqualsT(['Time 1', 'Time 2', 'Time 3', 'Time 4', 'Time 5', 'Time 6', 'Time 7', 'Time 8'], array_column(getParticipantes($db, $id), 'nome'), 'inscritos = times da categoria, seed pela ordem do nome');
+    $rr11 = jogoPorCodigo($db, $id, 'RR1.1');
+    $nomes = $db->prepare('SELECT nome FROM times WHERE id IN (?, ?) ORDER BY nome');
+    $nomes->execute([$rr11['time_a_id'], $rr11['time_b_id']]);
+    assertEqualsT(['Time 1', 'Time 8'], $nomes->fetchAll(PDO::FETCH_COLUMN), 'RR1.1 = Time 1 × Time 8');
+    $aud = $db->prepare("SELECT COUNT(*) FROM torneio_audit_log WHERE torneio_id=? AND acao='sincronizar_participantes'");
+    $aud->execute([$id]);
+    assertEqualsT(1, (int)$aud->fetchColumn(), 'atualização dos inscritos registrada na auditoria');
+    echo "OK: test_pior8_torneio_criado_antes_dos_times_gera_primeira_fase\n";
+}
+
+function test_pior8_sincronizar_inscritos_manual_e_bloqueio_depois_da_fase(): void {
+    $db = testDb();
+    $id = criarTorneioPreset($db, 'misto', 'teste');
+    criarTimesDoPoloperator($db, 'misto', poloOitoTimes(), []);
+    $r = sincronizarParticipantes($db, $id, 'teste');
+    assertEqualsT([0, 8], [$r['antes'], $r['depois']], 'botão "Atualizar times inscritos" traz os 8');
+    assertEqualsT(8, sincronizarParticipantes($db, $id, 'teste')['depois'], 'idempotente');
+    gerarPrimeiraFaseRoundRobin($db, $id, 'teste');
+    assertThrowsT(fn() => sincronizarParticipantes($db, $id, 'teste'), 'depois da 1ª fase os inscritos não mudam');
+    echo "OK: test_pior8_sincronizar_inscritos_manual_e_bloqueio_depois_da_fase\n";
+}
+
+function test_pior8_categoria_com_9_times_explica_o_erro(): void {
+    $db = testDb();
+    $id = criarTorneioPreset($db, 'misto', 'teste');
+    criarTimesDoPoloperator($db, 'misto', poloOitoTimes(), []);
+    seedTimes($db, 1, 1, 'misto');
+    try { gerarPrimeiraFaseRoundRobin($db, $id, 'teste'); throw new Exception('FALHOU: deveria recusar 9 times'); }
+    catch (RuntimeException $e) { assertTrue(str_contains($e->getMessage(), 'há 9') && str_contains($e->getMessage(), 'Admin → Times'), 'mensagem diz quantos há e onde conferir: ' . $e->getMessage()); }
+    assertEqualsT(0, (int)$db->query("SELECT COUNT(*) FROM torneio_fases WHERE torneio_id=$id")->fetchColumn(), 'nada é gerado');
+    echo "OK: test_pior8_categoria_com_9_times_explica_o_erro\n";
+}
+
+function test_seeds_em_ordem_natural_time_10_depois_do_9(): void {
+    $db = testDb();
+    foreach (['Time 10', 'Time 2', 'Time 1', 'Time 9'] as $n) $db->prepare("INSERT INTO times (nome, categoria, codigo) VALUES (?, 'misto', ?)")->execute([$n, 'C' . md5($n)]);
+    $ids = timesDaCategoriaEmOrdem($db, 'misto');
+    $nomes = array_map(fn($i) => $db->query("SELECT nome FROM times WHERE id=$i")->fetchColumn(), $ids);
+    assertEqualsT(['Time 1', 'Time 2', 'Time 9', 'Time 10'], $nomes, 'ordem natural');
+    echo "OK: test_seeds_em_ordem_natural_time_10_depois_do_9\n";
+}

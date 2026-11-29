@@ -91,9 +91,7 @@ function criarTorneioPreset(PDO $db, string $categoria, string $usuario, ?string
         salvarCriterios($db, $torneioId, $preset['criterios']);
 
         if ($timeIds === null) {
-            $times = $db->prepare("SELECT id FROM times WHERE categoria = ? ORDER BY nome");
-            $times->execute([$categoria]);
-            $ids = array_column($times->fetchAll(), 'id');
+            $ids = timesDaCategoriaEmOrdem($db, $categoria);
         } else {
             $ids = array_values(array_unique(array_map('intval', $timeIds)));
             $chk = $db->prepare("SELECT categoria FROM times WHERE id = ?");
@@ -110,6 +108,47 @@ function criarTorneioPreset(PDO $db, string $categoria, string $usuario, ?string
             ['categoria' => $categoria, 'formato' => $formato, 'times' => count($ids)], null);
 
         return $torneioId;
+    });
+}
+
+/** Ids dos times da categoria em ordem natural do nome (Time 1, Time 2, … Time 10) = seeds. */
+function timesDaCategoriaEmOrdem(PDO $db, string $categoria): array {
+    $stmt = $db->prepare("SELECT id, nome FROM times WHERE categoria = ?");
+    $stmt->execute([$categoria]);
+    $times = $stmt->fetchAll();
+    usort($times, fn($a, $b) => strnatcasecmp((string)$a['nome'], (string)$b['nome']) ?: ((int)$a['id'] <=> (int)$b['id']));
+    return array_map(fn($t) => (int)$t['id'], $times);
+}
+
+/**
+ * Atualiza os times inscritos no torneio para TODOS os times atuais da categoria
+ * (seed = ordem natural do nome). Necessário quando o torneio foi criado antes de os
+ * times existirem (ex.: importados do Poloperator depois). Só é permitido enquanto
+ * nenhuma fase foi gerada — depois disso a tabela de jogos depende dos participantes.
+ *
+ * @return array{antes: int, depois: int, times: string[]}
+ */
+function sincronizarParticipantes(PDO $db, int $torneioId, string $usuario): array {
+    return torneioTx($db, function (PDO $db) use ($torneioId, $usuario) {
+        $torneio = getTorneio($db, $torneioId);
+        if (!$torneio) throw new RuntimeException('Torneio não encontrado.');
+        $fases = $db->prepare('SELECT COUNT(*) FROM torneio_fases WHERE torneio_id = ?');
+        $fases->execute([$torneioId]);
+        if ((int)$fases->fetchColumn() > 0) {
+            throw new RuntimeException('Os times inscritos não podem mudar depois que a 1ª fase foi gerada. Use "zerar resultados" nas Configurações se precisar recomeçar.');
+        }
+        $antes = count(getParticipantes($db, $torneioId));
+        $ids = timesDaCategoriaEmOrdem($db, strtolower((string)$torneio['categoria']));
+
+        // Sem nenhum jogo gerado, os inscritos são só configuração: reescreve a lista inteira.
+        $db->prepare('DELETE FROM torneio_participantes WHERE torneio_id = ?')->execute([$torneioId]);
+        $ins = $db->prepare('INSERT INTO torneio_participantes (torneio_id, time_id, seed) VALUES (?, ?, ?)');
+        foreach ($ids as $i => $tid) $ins->execute([$torneioId, $tid, $i + 1]);
+
+        $depois = getParticipantes($db, $torneioId);
+        torneioAuditoria($db, $torneioId, $usuario, 'sincronizar_participantes', 'torneio_participantes', null,
+            ['participantes' => $antes], ['participantes' => count($depois), 'times' => array_column($depois, 'nome')], null);
+        return ['antes' => $antes, 'depois' => count($depois), 'times' => array_column($depois, 'nome')];
     });
 }
 

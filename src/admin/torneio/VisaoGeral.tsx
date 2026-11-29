@@ -34,8 +34,11 @@ export default function VisaoGeral({ torneio, onIrParaAoVivo }: Props) {
   const faseLabel = atual ? (FASE_LABEL[atual.tipo] ?? atual.tipo) : 'Configuração'
   const pendentes = total !== null && encerrados !== null ? total - encerrados : null
 
+  const inscritos = torneio.participantes.length
   let proximoPasso = formato.primeira_fase === 'round_robin'
-    ? `Gere a 1ª fase (todos contra todos · ${formato.rodadas} rodadas) no painel Ao Vivo.`
+    ? (inscritos !== formato.participantes
+      ? `Há ${inscritos} de ${formato.participantes} times inscritos. No painel Ao Vivo, use "Atualizar times inscritos" (ou gere a 1ª fase, que atualiza sozinha).`
+      : `Gere a 1ª fase (todos contra todos · ${formato.rodadas} rodadas) no painel Ao Vivo.`)
     : 'Gere a Rodada 1 do suíço no painel Ao Vivo.'
   if (atual && total !== null && encerrados !== null) {
     if (pendentes! > 0) proximoPasso = `Finalize ${pendentes} partida${pendentes === 1 ? '' : 's'} restante${pendentes === 1 ? '' : 's'}${primeiraFaseRR ? ' da 1ª fase' : ''}.`
