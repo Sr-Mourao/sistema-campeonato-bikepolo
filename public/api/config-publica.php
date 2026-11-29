@@ -17,4 +17,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') respondError('Método não suportado',
 respond([
     'mp_public_key' => defined('MP_PUBLIC_KEY') ? (string)MP_PUBLIC_KEY : '',
     'pagamento_mock' => defined('PAGAMENTO_MOCK') && PAGAMENTO_MOCK,
+    // Página de Resultados liberada ao público (o admin logado sempre vê a prévia).
+    'resultados_publicos' => resultadosPublicos(getDb()),
 ]);

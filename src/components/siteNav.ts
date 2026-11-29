@@ -6,10 +6,12 @@ export interface SiteNavLink {
    * Só some do menu e dos atalhos da Home; a rota continua funcionando se acessada direto.
    */
   hidden?: boolean
+  /** Só aparece quando o admin liberou a página de Resultados (Configurações → Status geral). */
+  soComResultadosPublicos?: boolean
 }
 
 export const SITE_NAV_LINKS: SiteNavLink[] = [
-  { label: 'Resultados', href: '/torneio/resultados' },
+  { label: 'Resultados', href: '/torneio/resultados', soComResultadosPublicos: true },
   { label: 'Torneio', href: '/torneio' },
   { label: 'Equipes', href: '/equipes' },
   { label: 'Regulamento', href: '/torneio?aba=regulamento', hidden: true }, // reativar depois
@@ -30,8 +32,9 @@ export const SITE_NAV_SECONDARY_LINKS: SiteNavLink[] = [
   { label: 'Inscrições', href: '/inscricoes', hidden: true }, // reativar depois
 ]
 
-export function linksVisiveis(links: SiteNavLink[]): SiteNavLink[] {
-  return links.filter(link => !link.hidden)
+/** `resultadosPublicos`: null (carregando) ou false escondem o link de Resultados. */
+export function linksVisiveis(links: SiteNavLink[], resultadosPublicos: boolean | null = true): SiteNavLink[] {
+  return links.filter(link => !link.hidden && (!link.soComResultadosPublicos || resultadosPublicos === true))
 }
 
 const HREFS_OCULTOS = new Set(

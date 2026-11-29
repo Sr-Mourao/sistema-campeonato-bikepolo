@@ -21,4 +21,10 @@ describe('navegação pública do campeonato', () => {
     }
     for (const href of ['/torneio/resultados', '/torneio', '/equipes', '/lojinha']) expect(hrefOculto(href)).toBe(false)
   })
+
+  it('Resultados só aparece no menu depois de liberado no admin', () => {
+    expect(linksVisiveis(SITE_NAV_LINKS, true).map(link => link.label)).toContain('Resultados')
+    expect(linksVisiveis(SITE_NAV_LINKS, false).map(link => link.label)).toEqual(['Torneio', 'Equipes', 'Lojinha'])
+    expect(linksVisiveis(SITE_NAV_LINKS, null).map(link => link.label)).toEqual(['Torneio', 'Equipes', 'Lojinha'])
+  })
 })

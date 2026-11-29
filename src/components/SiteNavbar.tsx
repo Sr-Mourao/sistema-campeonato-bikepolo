@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ChevronDown, Menu, X } from 'lucide-react'
 import './SiteNavbar.css'
 import { SITE_NAV_CTA, SITE_NAV_LINKS, SITE_NAV_SECONDARY_LINKS, linksVisiveis } from './siteNav'
+import { useResultadosPublicos } from '../services/configPublica'
 
 // Itens com `hidden` (siteNav.ts) ficam fora do menu nesta versão; as rotas seguem ativas.
-const NAV_LINKS = linksVisiveis(SITE_NAV_LINKS)
+// "Resultados" depende da liberação no admin (useResultadosPublicos).
 const NAV_SECONDARY = linksVisiveis(SITE_NAV_SECONDARY_LINKS)
 const NAV_CTA = SITE_NAV_CTA.hidden ? null : SITE_NAV_CTA
 
@@ -24,6 +25,8 @@ export default function SiteNavbar({
   hideOnScroll = true,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const resultadosPublicos = useResultadosPublicos()
+  const NAV_LINKS = linksVisiveis(SITE_NAV_LINKS, resultadosPublicos)
   const [navScrolled, setNavScrolled] = useState(false)
   const [navHidden, setNavHidden] = useState(false)
 

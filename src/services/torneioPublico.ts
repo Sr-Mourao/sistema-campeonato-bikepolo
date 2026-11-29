@@ -109,7 +109,12 @@ export interface AwardResultadoPublico {
   votacao?: { total_votos_validos: number; distribuicao: AwardVencedorPublico[] }
 }
 
+/** Página de Resultados ainda não liberada pelo admin (resposta 403 do endpoint). */
+export interface ResultadosOcultos { oculto: true; mensagem: string }
+
 export interface ResultadosPublicos {
+  /** false = prévia do admin: a página ainda está oculta ao público. */
+  publicado?: boolean
   competicao: { id: number; categoria: 'misto'; nome: string; titulo_publico: string; estado: string; encerrado: boolean; formato_info?: FormatoInfo }
   campeao_definido: boolean; classificacao_final_completa: boolean
   classificacao_final: ColocacaoFinalPublica[]
@@ -194,7 +199,13 @@ async function get<T>(action: string, params: Record<string, string | number> = 
 }
 
 export const torneioPublico = {
-  resultados: (categoria: 'misto' = 'misto') => get<ResultadosPublicos>('resultados', { categoria }),
+  resultados: async (categoria: 'misto' = 'misto'): Promise<ResultadosPublicos | ResultadosOcultos> => {
+    const res = await fetch(`/api/torneio-publico.php?${new URLSearchParams({ action: 'resultados', categoria })}`)
+    const data = await res.json()
+    if (res.status === 403 && data.oculto) return { oculto: true, mensagem: data.mensagem || 'Os resultados serão publicados ao fim do campeonato.' }
+    if (!res.ok) throw new Error(data.error || 'Erro ao carregar dados do torneio')
+    return data as ResultadosPublicos
+  },
   broadcast: (categoria = 'misto') => get<BroadcastTorneioPublico>('broadcast', { categoria }),
   resumo: (categoria = 'misto') => get<TorneioResumo>('resumo', { categoria }),
   classificacao: (categoria = 'misto') => get<{ classificacao: StandingRowPublico[]; criterios: string[] }>('classificacao', { categoria }),

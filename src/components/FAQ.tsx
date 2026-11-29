@@ -27,6 +27,7 @@ import './FAQ.css'
 import './HomeQuickLinks.css'
 import SiteNavbar from './SiteNavbar'
 import { hrefOculto } from './siteNav'
+import { useResultadosPublicos } from '../services/configPublica'
 import { SITE, whatsappUrl } from '../site.config'
 
 const Hi = ({ children }: { children: React.ReactNode }) => (
@@ -400,7 +401,9 @@ export function HomeQuickLinks() {
   ]
 
   // Atalhos para destinos ocultos no menu (siteNav.ts) também somem da Home — reativar depois junto.
-  const visivel = (link: { href: string }) => !hrefOculto(link.href)
+  // Resultados só aparece depois de liberado no admin (fim do campeonato).
+  const resultadosPublicos = useResultadosPublicos()
+  const visivel = (link: { href: string }) => !hrefOculto(link.href) && (link.href !== '/torneio/resultados' || resultadosPublicos === true)
   const principaisVisiveis = principais.filter(visivel)
   const operacionaisVisiveis = operacionais.filter(visivel)
   const maisVisiveis = mais.filter(visivel)

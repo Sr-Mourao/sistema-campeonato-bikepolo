@@ -818,6 +818,8 @@ function getConfigGeral(PDO $pdo): array {
         'inscricoes_abertas' => '0', // inscrições estão encerradas no estado atual do evento
         'alojamento_aberto'  => '1',
         'alimentacao_aberto' => '1',
+        // Página pública de Resultados: oculta até o admin liberar (fim do campeonato).
+        'resultados_publicos' => '0',
     ];
     $stmt = $pdo->prepare("SELECT chave, valor FROM configuracoes WHERE chave IN (" .
         implode(',', array_fill(0, count($defaults), '?')) . ")");
@@ -826,6 +828,25 @@ function getConfigGeral(PDO $pdo): array {
         $defaults[$row['chave']] = $row['valor'];
     }
     return $defaults;
+}
+
+/** true quando a página pública de Resultados foi liberada no admin. */
+function resultadosPublicos(PDO $pdo): bool {
+    return getConfigGeral($pdo)['resultados_publicos'] === '1';
+}
+
+/**
+ * Há uma sessão de admin ativa neste navegador? Leitura apenas (read_and_close), com os
+ * mesmos parâmetros do middleware do admin — usado para a prévia de páginas ocultas.
+ */
+function sessaoAdminAtiva(): bool {
+    if (session_status() === PHP_SESSION_ACTIVE) return !empty($_SESSION['admin_user']);
+    if (empty($_COOKIE[session_name()])) return false;
+    // Mesma validade do admin: sem isso, o coletor de sessões do PHP poderia apagar a sessão longa do painel.
+    ini_set('session.gc_maxlifetime', (string)(10 * 365 * 24 * 60 * 60));
+    ini_set('session.use_strict_mode', '1');
+    if (!@session_start(['read_and_close' => true])) return false;
+    return !empty($_SESSION['admin_user']);
 }
 
 // Trava (torna imutáveis) os dias de alojamento ainda soltos de uma inscrição no momento

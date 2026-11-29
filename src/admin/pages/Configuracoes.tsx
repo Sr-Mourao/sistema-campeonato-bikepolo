@@ -13,6 +13,7 @@ interface ConfigGeral {
   inscricoes_abertas: boolean
   alojamento_aberto: boolean
   alimentacao_aberto: boolean
+  resultados_publicos: boolean
 }
 
 const TOGGLES: { chave: keyof ConfigGeral; label: string; onLabel: string; offLabel: string; hint: string }[] = [
@@ -30,6 +31,11 @@ const TOGGLES: { chave: keyof ConfigGeral; label: string; onLabel: string; offLa
     chave: 'alimentacao_aberto', label: 'Alimentação',
     onLabel: 'Contratação aberta', offLabel: 'Contratação fechada',
     hint: 'Permite ou não que pessoas com inscrição contratem alimentação.',
+  },
+  {
+    chave: 'resultados_publicos', label: 'Página de Resultados',
+    onLabel: 'Resultados publicados', offLabel: 'Resultados ocultos',
+    hint: 'Libere ao fim do campeonato. Enquanto oculta, /torneio/resultados mostra "em breve", o link some do menu e da Home, e só o admin logado vê a prévia.',
   },
 ]
 
