@@ -165,10 +165,15 @@ function Awards({ data }: { data: ResultadosPublicos }) {
 export default function Resultados() {
   const [categoria] = useState<Categoria>(categoriaInicial)
   const [data, setData] = useState<ResultadosPublicos | null>(null)
+  const [oculto, setOculto] = useState<string | null>(null)
   const [erro, setErro] = useState('')
   useEffect(() => {
     let ativo = true
-    torneioPublico.resultados(categoria).then(payload => { if (ativo) setData(payload) }).catch(error => { if (ativo) setErro(error.message) })
+    torneioPublico.resultados(categoria).then(payload => {
+      if (!ativo) return
+      if ('oculto' in payload) setOculto(payload.mensagem)
+      else setData(payload)
+    }).catch(error => { if (ativo) setErro(error.message) })
     return () => { ativo = false }
   }, [categoria])
   const podiumReady = useMemo(() => data?.classificacao_final.some(team => team.posicao === 1) ?? false, [data])
@@ -179,9 +184,19 @@ export default function Resultados() {
         <div className="res-hero-lines" aria-hidden="true"><i /><i /><i /></div>
         <div className="res-hero-copy"><p>2° Pior Campeonato de Bici Polo de Bike Polo · Curitiba 2026</p><h1><span>Resultados</span><b>2° Pior Campeonato de Bici Polo Misto</b></h1></div>
         {erro && <div className="res-error">{erro}</div>}
-        {!data && !erro && <div className="res-loading">Consultando o registro oficial…</div>}
+        {!data && !erro && !oculto && <div className="res-loading">Consultando o registro oficial…</div>}
+        {oculto && (
+          <div className="res-em-breve" role="status">
+            <span>Em breve</span>
+            <p>{oculto}</p>
+            <a href="/torneio">Acompanhar o torneio ao vivo <ExternalLink size={15} /></a>
+          </div>
+        )}
+        {data?.publicado === false && (
+          <div className="res-previa-admin" role="note"><b>Prévia do admin</b> Esta página está oculta ao público. Para publicar, use Admin → Configurações → Status geral → Resultados.</div>
+        )}
         {data && <><div className={`res-status ${data.classificacao_final_completa ? 'is-complete' : ''}`}>{data.classificacao_final_completa ? 'Campeonato encerrado' : 'Resultados em andamento'}</div><Podio data={data} /></>}
-        <a className="res-scroll-cue" href="#classificacao"><span>Explorar o campeonato</span><ChevronDown /></a>
+        {data && <a className="res-scroll-cue" href="#classificacao"><span>Explorar o campeonato</span><ChevronDown /></a>}
       </header>
       {data && <div className="res-content">
         <Section kicker={podiumReady ? 'Registro definitivo' : 'Posições já definidas'} title="Classificação final" className="res-final-section"><div id="classificacao" className="res-anchor" /><p className="res-section-intro">Colocação esportiva e campanha são registros diferentes. Os números resumem a trajetória; não reordenam esta lista.</p>{data.metadata.zona_classificatoria && <a className="res-g5" href={data.metadata.zona_classificatoria.url} target="_blank" rel="noreferrer"><b>{data.metadata.zona_classificatoria.codigo}</b><span><strong>Zona classificatória</strong>{data.metadata.zona_classificatoria.nome}</span><ExternalLink /></a>}<FinalTable data={data} /></Section>

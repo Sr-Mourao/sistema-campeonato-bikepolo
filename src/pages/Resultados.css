@@ -332,3 +332,12 @@
   .res-page *, .res-page *::before, .res-page *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .res-reveal { opacity: 1; transform: none; }
 }
+
+/* Página ainda não liberada pelo admin (público) e aviso de prévia (admin logado) */
+.res-em-breve { grid-column: 1 / -1; margin-top: 44px; max-width: 560px; display: grid; gap: 12px; padding: 22px 24px; border: 1px solid color-mix(in srgb, var(--res-accent, #ff931e) 40%, transparent); background: rgba(255,255,255,.04); }
+.res-em-breve > span { justify-self: start; padding: 5px 9px; background: var(--res-accent, #ff931e); color: #111; font: 800 11px/1 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.res-em-breve p { margin: 0; color: rgba(255,255,255,.86); font: 600 clamp(17px, 2vw, 21px)/1.35 system-ui, sans-serif; }
+.res-em-breve a { justify-self: start; display: inline-flex; align-items: center; gap: 6px; color: var(--res-accent, #ff931e); font: 700 15px system-ui, sans-serif; text-decoration: none; }
+.res-em-breve a:hover { text-decoration: underline; }
+.res-previa-admin { grid-column: 1 / -1; margin-top: 18px; padding: 10px 14px; border: 1px dashed #ffcf5c; background: rgba(255, 180, 0, .1); color: #ffe7a8; font: 500 14px/1.4 system-ui, sans-serif; }
+.res-previa-admin b { margin-right: 6px; color: #ffcf5c; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }

@@ -111,7 +111,12 @@ $action = $_GET['action'] ?? 'resumo';
 
 try {
     if ($action === 'resultados') {
-        respond(consolidarResultadosPublicos($db, $torneio));
+        // Oculta até o admin liberar (Admin → Configurações). O admin logado vê a prévia.
+        $publicado = resultadosPublicos($db);
+        if (!$publicado && !sessaoAdminAtiva()) {
+            respond(['oculto' => true, 'mensagem' => 'Os resultados oficiais serão publicados ao fim do campeonato.'], 403);
+        }
+        respond(consolidarResultadosPublicos($db, $torneio) + ['publicado' => $publicado]);
     }
 
     if ($action === 'resumo') {

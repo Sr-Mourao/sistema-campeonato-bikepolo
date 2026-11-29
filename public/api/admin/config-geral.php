@@ -5,7 +5,7 @@ adminGuard();
 $db     = getDb();
 $method = $_SERVER['REQUEST_METHOD'];
 
-$CHAVES = ['inscricoes_abertas', 'alojamento_aberto', 'alimentacao_aberto'];
+$CHAVES = ['inscricoes_abertas', 'alojamento_aberto', 'alimentacao_aberto', 'resultados_publicos'];
 
 function respondeConfigGeral(PDO $db): void {
     $c = getConfigGeral($db);
@@ -13,6 +13,7 @@ function respondeConfigGeral(PDO $db): void {
         'inscricoes_abertas' => $c['inscricoes_abertas'] === '1',
         'alojamento_aberto'  => $c['alojamento_aberto']  === '1',
         'alimentacao_aberto' => $c['alimentacao_aberto']  === '1',
+        'resultados_publicos' => $c['resultados_publicos'] === '1',
     ]);
 }
 
