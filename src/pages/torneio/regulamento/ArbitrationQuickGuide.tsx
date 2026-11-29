@@ -55,11 +55,11 @@ function Definition({ term, children }: { term: string; children: React.ReactNod
   return <div className="reg-definition"><dt>{term}</dt><dd>{children}</dd></div>
 }
 
-export default function ArbitrationQuickGuide() {
+export default function ArbitrationQuickGuide({ numero = '02' }: { numero?: string }) {
   return (
     <section id="arbitragem" className="reg-section reg-arbitragem" aria-labelledby="arbitragem-title">
       <div className="reg-section-heading">
-        <span aria-hidden="true">03</span>
+        <span aria-hidden="true">{numero}</span>
         <div>
           <p>Resumo técnico</p>
           <h3 id="arbitragem-title">Arbitragem</h3>

@@ -1,10 +1,10 @@
 import { TERMOS } from '../../../content/termosParticipacao'
 
-export default function ConductTerms() {
+export default function ConductTerms({ numero = '04' }: { numero?: string }) {
   return (
     <section id="conduta" className="reg-section" aria-labelledby="conduta-title">
       <div className="reg-section-heading">
-        <span aria-hidden="true">05</span>
+        <span aria-hidden="true">{numero}</span>
         <div>
           <p>Convivência e compromisso</p>
           <h3 id="conduta-title">Código de Conduta e Termos de Participação</h3>

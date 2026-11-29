@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { torneioPublico, type TorneioResumo } from '../../services/torneioPublico'
 import ArbitrationQuickGuide from './regulamento/ArbitrationQuickGuide'
 import ConductTerms from './regulamento/ConductTerms'
-import OperationalRules from './regulamento/OperationalRules'
 import { useTournamentCategory } from '../../contexts/TournamentContext'
 import { formatoDe } from '../../services/formatoTorneio'
 
@@ -12,10 +11,10 @@ const REGRAS_OFICIAIS_URL = 'https://gitlab.com/poabp/regras-ptbr/-/raw/main/pre
 
 const SECOES = [
   { id: 'competicao', numero: '01', label: 'Competição' },
-  { id: 'operacao', numero: '02', label: 'Operação dos Jogos' },
-  { id: 'arbitragem', numero: '03', label: 'Arbitragem' },
-  { id: 'regras-oficiais', numero: '04', label: 'Regras Oficiais' },
-  { id: 'conduta', numero: '05', label: 'Conduta e Participação' },
+  // "Operação dos Jogos" (regulamento/OperationalRules.tsx) saiu do regulamento — capítulos renumerados.
+  { id: 'arbitragem', numero: '02', label: 'Arbitragem' },
+  { id: 'regras-oficiais', numero: '03', label: 'Regras Oficiais' },
+  { id: 'conduta', numero: '04', label: 'Conduta e Participação' },
 ]
 
 /** Dados de pontuação e desempate continuam vindo da API; esta página só os apresenta. */
@@ -50,16 +49,22 @@ export default function Regulamento({ resumo }: Props) {
   if (formato.double === 'direta_8') return (
     <section className="reg-page">
       <header className="reg-hero"><span>Formato oficial</span><h3>{formato.nome}</h3><p>Todos contra todos seguido de Double Elimination.</p></header>
-      <section className="reg-section"><h4>Primeira Fase</h4><p>As {formato.participantes} equipes se enfrentam uma vez em {formato.rodadas} rodadas de {Math.floor(formato.participantes / 2)} jogos, totalizando {formato.jogos_primeira_fase} partidas. Não há folga nem bye.</p></section>
-      <section className="reg-section"><h4>Classificação</h4>
+      <section id="competicao" className="reg-section" aria-labelledby="competicao-title">
+        <div className="reg-section-heading">
+          <span aria-hidden="true">01</span>
+          <div><p>Formato e classificação</p><h3 id="competicao-title">Competição</h3></div>
+        </div>
+      <div className="reg-bloco"><h4>Primeira Fase</h4><p>As {formato.participantes} equipes se enfrentam uma vez em {formato.rodadas} rodadas de {Math.floor(formato.participantes / 2)} jogos, totalizando {formato.jogos_primeira_fase} partidas. Não há folga nem bye.</p></div>
+      <div className="reg-bloco"><h4>Classificação</h4>
         <p className="reg-pontuacao"><span>Vitória <strong>{t.pontos_vitoria}</strong></span><span>Empate <strong>{t.pontos_empate}</strong></span><span>Derrota <strong>{t.pontos_derrota}</strong></span></p>
         <p>Só os jogos da Primeira Fase contam. Critérios de desempate, na ordem:</p>
         <ol className="reg-criterios">{resumo.criterios.map(c => <li key={c.chave}>{c.label}</li>)}</ol>
         <p>No confronto direto, contam apenas os jogos entre os times empatados (mini-tabela do grupo). Se ainda assim tudo empatar, vale o número do time (Time 1 à frente do Time 2, e assim por diante).</p>
+      </div>
+      <div className="reg-bloco"><h4>Entrada na Double</h4><p>Os {formato.participantes} times entram pela classificação final da Primeira Fase: 1º×8º, 2º×7º, 3º×6º e 4º×5º. A primeira derrota leva para a chave Losers; a segunda elimina.</p></div>
+      <div className="reg-bloco"><h4>Grande Final</h4><p>Se o finalista invicto vencer a GF, o título está decidido. Se o representante da Losers vencer, a GF2 decide a competição.</p></div>
       </section>
-      <section className="reg-section"><h4>Entrada na Double</h4><p>Os {formato.participantes} times entram pela classificação final da Primeira Fase: 1º×8º, 2º×7º, 3º×6º e 4º×5º. A primeira derrota leva para a chave Losers; a segunda elimina.</p></section>
-      <section className="reg-section"><h4>Grande Final</h4><p>Se o finalista invicto vencer a GF, o título está decidido. Se o representante da Losers vencer, a GF2 decide a competição.</p></section>
-      <OperationalRules /><ArbitrationQuickGuide /><ConductTerms />
+      <ArbitrationQuickGuide numero="02" /><ConductTerms numero="03" />
     </section>
   )
 
@@ -69,7 +74,7 @@ export default function Regulamento({ resumo }: Props) {
       <section className="reg-section"><h4>Primeira Fase</h4><p>As cinco equipes se enfrentam uma vez em cinco rodadas, totalizando dez partidas. A folga de calendário não vale vitória, pontos ou estatística.</p></section>
       <section className="reg-section"><h4>Entrada na Double</h4><p>O 5º enfrenta o 4º no play-in. O vencedor enfrenta o 1º colocado; no outro lado, 2º enfrenta 3º. A segunda derrota elimina.</p></section>
       <section className="reg-section"><h4>Grande Final</h4><p>Se o finalista invicto vencer a GF, o título está decidido. Se o representante da Losers vencer, a GF2 decide a competição.</p></section>
-      <OperationalRules /><ArbitrationQuickGuide /><ConductTerms />
+      <ArbitrationQuickGuide numero="02" /><ConductTerms numero="03" />
     </section>
   )
 
@@ -199,12 +204,11 @@ export default function Regulamento({ resumo }: Props) {
         </div>
       </section>
 
-      <OperationalRules />
-      <ArbitrationQuickGuide />
+      <ArbitrationQuickGuide numero="02" />
 
       <section id="regras-oficiais" className="reg-section" aria-labelledby="regras-oficiais-title">
         <div className="reg-section-heading">
-          <span aria-hidden="true">04</span>
+          <span aria-hidden="true">03</span>
           <div>
             <p>Referência normativa completa</p>
             <h3 id="regras-oficiais-title">Regras Oficiais de Bici Polo</h3>
@@ -235,7 +239,7 @@ export default function Regulamento({ resumo }: Props) {
         </div>
       </section>
 
-      <ConductTerms />
+      <ConductTerms numero="04" />
     </article>
   )
 }
