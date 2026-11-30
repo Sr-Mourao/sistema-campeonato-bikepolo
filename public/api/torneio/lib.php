@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/ordem.php';
 require_once __DIR__ . '/formato.php';
+require_once __DIR__ . '/../midia/lib.php';
 
 /**
  * Motor esportivo do torneio — fonte canônica de cálculo.
