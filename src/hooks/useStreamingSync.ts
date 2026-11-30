@@ -5,6 +5,7 @@ import {
   SIMULATION_TEAMS,
   calculateElapsed,
   emptyPauses,
+  limparMesa,
   getClockDisplayText,
   getStreamingDevice,
   hydrateStreamingState,
@@ -838,6 +839,11 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
     }, { stampDomain: 'jogo' })
   }, [mutate])
 
+  /** Finalizou/desvinculou um jogo do campeonato: mesa sem times até escolher o próximo. */
+  const clearMatch = useCallback(() => {
+    mutate(s => limparMesa(s), { stampDomain: 'jogo' })
+  }, [mutate])
+
   const resetAllMatch = useCallback(() => {
     mutate(s => {
       s.clock = { running: false, elapsed: 0, startedAt: 0 }
@@ -922,6 +928,7 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
     nextGame,
     linkTournamentMatch,
     unlinkTournamentMatch,
+    clearMatch,
     resetAllMatch,
     startPause,
     togglePauseTimer,

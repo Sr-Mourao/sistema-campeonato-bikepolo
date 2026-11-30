@@ -11,7 +11,8 @@
     "slug": "cuida",
     "logo": "/imgs/logos/cuida.svg",
     "logoOriginal": "/imgs/logos/originais/cuida.png",
-    "url": "https://cuidacaps.com.br"
+    "url": "https://cuidacaps.com.br",
+    "oculto": true
   },
   {
     "nome": "Esgualepado",

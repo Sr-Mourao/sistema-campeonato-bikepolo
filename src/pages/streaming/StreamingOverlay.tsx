@@ -187,6 +187,14 @@ export default function StreamingOverlay() {
   const sideColor = (side: 'a' | 'b') =>
     idv ? (side === 'a' ? 'var(--pal-magenta)' : 'var(--pal-orange)') : state[side].color
 
+  // Foto da atleta (vinda do campeonato ao carregar o jogo na mesa): por id; nome como reserva.
+  const fotoAtleta = (side: 'a' | 'b' | undefined, pid: string | null | undefined, nome: string | null | undefined): string | null => {
+    if (!side) return null
+    const lista = state[side].players
+    const p = (pid && lista.find(x => x.id === pid)) || (nome ? lista.find(x => x.name === nome) : undefined)
+    return p?.photo ?? null
+  }
+
   // Aviso grande de lance anulado (derivado do fx; o ticker de 250 ms re-renderiza)
   const annul = state.fx?.type === 'cancel' && fxAgeMs(state.fx, clockOffset) < 4500 ? state.fx : null
 
@@ -209,7 +217,8 @@ export default function StreamingOverlay() {
     if (st.pcMatchFouls) items.push([s.matchFouls, s.matchFouls === 1 ? 'falta no jogo' : 'faltas no jogo'])
     if (st.pcChampGoals) items.push([s.champGoals, s.champGoals === 1 ? 'gol no campeonato' : 'gols no campeonato'])
     if (st.pcChampFouls) items.push([s.champFouls, s.champFouls === 1 ? 'falta no campeonato' : 'faltas no campeonato'])
-    return { name: ev.player, team, color, own: !!ev.own, items }
+    const side: 'a' | 'b' = team === state.b.name ? 'b' : 'a'
+    return { name: ev.player, team, color, own: !!ev.own, items, foto: fotoAtleta(ev.side, ev.pid, ev.player), logo: state[side].logo ?? null }
   })()
 
   // Textos na tela ativos
@@ -272,6 +281,7 @@ export default function StreamingOverlay() {
           {/* Lado A */}
           <div className="str-team a">
             <div className="str-chip" />
+            {state.a.logo && <img className="str-team-logo" src={state.a.logo} alt="" />}
             <span>{teamAName}</span>
             {state.settings.showFouls && state.a.fouls > 0 && (
               <span className={`str-fb ${bumpFoul.a ? 'bump' : ''}`}>
@@ -301,6 +311,7 @@ export default function StreamingOverlay() {
               </span>
             )}
             <span>{teamBName}</span>
+            {state.b.logo && <img className="str-team-logo" src={state.b.logo} alt="" />}
             <div className="str-chip" />
           </div>
         </div>
@@ -400,9 +411,10 @@ export default function StreamingOverlay() {
       {/* Cartão da jogadora */}
       <div className={`str-pcard ${card ? 'on' : ''}`} style={{ '--tc': card?.color || '#ff931e' } as React.CSSProperties}>
         {idv && <img className="str-card-art" src="/identidade/artes/lobo-encostado.webp" alt="" />}
+        {card?.foto && <img className="str-pcard-foto" src={card.foto} alt="" />}
         <div className="k">{card?.own ? 'Gol contra' : 'Gol'}</div>
         <div className="n">{card?.name}</div>
-        <div className="tm">{card?.team}</div>
+        <div className="tm">{card?.logo && <img className="str-mini-logo" src={card.logo} alt="" />}{card?.team}</div>
         {card && card.items.length > 0 && (
           <div className="st">
             {card.items.map(([v, label]) => (
@@ -441,7 +453,11 @@ export default function StreamingOverlay() {
           ) : (
             <div className={`gol ${liveFx?.own ? 'own' : ''}`}>{liveFx?.own ? 'GOL CONTRA' : 'GOL!'}</div>
           )}
+          {liveFx?.side && state[liveFx.side].logo && <img className="str-gfx-logo" src={state[liveFx.side].logo!} alt="" />}
           <div className="tm">{goalGfx.team}</div>
+          {!liveFx?.own && liveFx && fotoAtleta(liveFx.side, null, liveFx.player) && (
+            <img className="str-gfx-foto" src={fotoAtleta(liveFx.side, null, liveFx.player)!} alt="" />
+          )}
           {!liveFx?.own && (liveFx?.player || goalGfx.player) && <div className="pl on">{liveFx?.player || goalGfx.player}</div>}
           <div className="sc"><b>{goalGfx.score}</b></div>
         </div>

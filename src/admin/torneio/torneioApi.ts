@@ -154,12 +154,12 @@ export interface Estatisticas {
 
 export type TipoGol = 'normal' | 'sem_autoria' | 'gol_contra'
 
-export interface ElencoMembro { membro_id: number; time_id: number; nome: string }
+export interface ElencoMembro { membro_id: number; time_id: number; nome: string; foto?: string | null }
 export interface EventoSumula {
   categoria: 'gol' | 'falta'; id: number; time_id: number; membro_id: number | null
   tipo: TipoGol | null; minuto: number | null; quando: string; atleta: string | null
 }
-export interface SumulaData { jogo: Jogo; elenco: ElencoMembro[]; eventos: EventoSumula[] }
+export interface SumulaData { jogo: Jogo & { time_a_logo?: string | null; time_b_logo?: string | null }; elenco: ElencoMembro[]; eventos: EventoSumula[] }
 
 export interface AuditRow {
   id: number; usuario: string; acao: string; entidade: string; entidade_id: number | null

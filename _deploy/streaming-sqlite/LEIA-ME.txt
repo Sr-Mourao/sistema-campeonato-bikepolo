@@ -1,0 +1,8 @@
+﻿DEPLOY - sincronização do streaming no SQLite
+Copie para a RAIZ do site, mantendo as pastas, NESTA ORDEM:
+ 1. api/streaming/lib.php  (pasta nova)   2. api/db.php   3. api/streaming.php
+ 4. assets/*  (27 arquivos novos; NÃO apague os antigos)
+ 5. index.html  (por último)
+NÃO mexa em: api/env.php, api/data/, imgs/times, imgs/atletas, imgs/lojinha.
+Antes, guarde uma cópia do servidor de api/db.php, api/streaming.php e index.html.
+Depois: abra /api/streaming.php?action=diag -> "ok":true e "gravacao":true.
