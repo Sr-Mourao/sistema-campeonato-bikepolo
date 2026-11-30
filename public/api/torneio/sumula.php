@@ -244,12 +244,19 @@ function atualizarPartida(PDO $db, int $torneioId, int $jogoId, array $campos, s
  * mesmo filtro usado em admin/times.php, e o backend valida de novo em
  * validaMembroDoTime() na hora de gravar (nunca confia só nisto pra segurança).
  */
+/** Mesma regra de urlComCacheBust() (midia/lib.php), sem depender de carregá-la aqui. */
+function sumulaUrlMidia(?string $path, ?string $atualizadoEm): ?string {
+    if (!$path) return null;
+    if (!$atualizadoEm) return $path;
+    return $path . '?v=' . (strtotime($atualizadoEm) ?: time());
+}
+
 function getElencoPartida(PDO $db, int $torneioId, int $jogoId): array {
     $jogo = getJogo($db, $torneioId, $jogoId);
     if (!$jogo) throw new RuntimeException('Partida não encontrada.');
 
     $stmtElenco = $db->prepare("
-        SELECT mt.id AS membro_id, mt.time_id, p.nome
+        SELECT mt.id AS membro_id, mt.time_id, p.nome, p.foto_path, p.foto_atualizado_em
         FROM membros_time mt
         JOIN inscricoes i ON i.id = mt.inscricao_id AND i.status != 'cancelado'
         JOIN pessoas p ON p.id = i.pessoa_id
@@ -258,6 +265,18 @@ function getElencoPartida(PDO $db, int $torneioId, int $jogoId): array {
     ");
     $stmtElenco->execute([$jogo['time_a_id'], $jogo['time_b_id']]);
     $elenco = $stmtElenco->fetchAll();
+    // Foto (URL local com cache-bust) para a mesa de streaming mostrar no gol.
+    foreach ($elenco as &$m) {
+        $m['foto'] = sumulaUrlMidia($m['foto_path'] ?? null, $m['foto_atualizado_em'] ?? null);
+        unset($m['foto_path'], $m['foto_atualizado_em']);
+    }
+    unset($m);
+    $stmtLogos = $db->prepare('SELECT id, logo_path, logo_atualizado_em FROM times WHERE id IN (?, ?)');
+    $stmtLogos->execute([$jogo['time_a_id'], $jogo['time_b_id']]);
+    $logos = [];
+    foreach ($stmtLogos->fetchAll() as $t) $logos[(int)$t['id']] = sumulaUrlMidia($t['logo_path'], $t['logo_atualizado_em']);
+    $jogo['time_a_logo'] = $logos[(int)$jogo['time_a_id']] ?? null;
+    $jogo['time_b_logo'] = $logos[(int)$jogo['time_b_id']] ?? null;
 
     // criado_em precisa de alias distinto (quando) — sem isso o SQLite recusa o ORDER BY
     // do UNION com "1st ORDER BY term does not match any column" por causa dos LEFT JOINs

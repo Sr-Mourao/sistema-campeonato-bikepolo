@@ -224,3 +224,24 @@ describe('correção de partida encerrada', () => {
     expect([r.sa, r.sb, r.events?.[3].player]).toEqual([2, 0, 'Ana'])
   })
 })
+
+describe('limpar a mesa ao finalizar um jogo do campeonato', () => {
+  it('tira times, vínculo, placar, relógio, lances e pausas; mantém cena e textos', async () => {
+    const { limparMesa, mesaSemJogo, DEFAULT_STREAMING_STATE } = await import('./streamingState')
+    const s = structuredClone(DEFAULT_STREAMING_STATE)
+    s.tournament = { torneioId: 2, torneioNome: 'T', jogoId: 9, jogoCodigo: 'RR1.1', faseRotulo: 'R1', timeAId: 1, timeBId: 8 }
+    s.a = { ...s.a, id: 't_1', name: 'Time 1', score: 3, fouls: 2, players: [{ id: 'p', name: 'Deivi' }] }
+    s.b = { ...s.b, id: 't_8', name: 'Time 8', score: 1 }
+    s.label = 'Rodada 1 · RR1.1'
+    s.clock = { running: true, elapsed: 120000, startedAt: 1 }
+    s.events = [{ id: 'e', type: 'goal', side: 'a', at: 1, clock: 1 } as never]
+    s.scene = { path: '/torneio/overlay/classificacao', nome: 'Classificação', hideBoard: true, at: 1 }
+    expect(mesaSemJogo(s)).toBe(false)
+    const limpa = limparMesa(s)
+    expect(limpa.tournament).toBeNull()
+    expect([limpa.a.name, limpa.b.name, limpa.a.score, limpa.b.score, limpa.a.players.length]).toEqual(['A definir', 'A definir', 0, 0, 0])
+    expect([limpa.label, limpa.clock.running, limpa.clock.elapsed, limpa.events.length]).toEqual(['', false, 0, 0])
+    expect(limpa.scene?.nome).toBe('Classificação')
+    expect(mesaSemJogo(limpa)).toBe(true)
+  })
+})

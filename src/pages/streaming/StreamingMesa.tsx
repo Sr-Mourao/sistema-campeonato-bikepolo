@@ -11,11 +11,14 @@ import {
   type StreamingPlayer,
   type StreamingTeam,
 } from '../../services/streamingState'
-import { torneioApi, type Jogo, type Torneio, type TipoGol } from '../../admin/torneio/torneioApi'
+import { torneioApi, type Jogo, type TipoGol } from '../../admin/torneio/torneioApi'
 import PausePanel from './PausePanel'
 import { cenasDaCentral, defaultHideBoard } from './centralScenes'
 import { torneioPublico } from '../../services/torneioPublico'
 import { formatoDe } from '../../services/formatoTorneio'
+import { FONTE_MESA_KEY, escolherTorneioAtivo, lerFonteMesa, situacaoDoVinculo, type FonteMesa } from './campeonatoMesa'
+import { useCampeonatoMesa } from './useCampeonatoMesa'
+import { CampeonatoJogos, CampeonatoTimes, FonteSwitch } from './CampeonatoPainel'
 import './StreamingMesa.css'
 
 const ROLE_LABEL: Record<string, string> = { mesa: 'Árbitro', overlays: 'Operador da live', completo: 'Completo' }
@@ -78,8 +81,21 @@ export default function StreamingMesa() {
   // Partida encerrada aberta na aba Resultados (índice no histórico)
   const [histOpen, setHistOpen] = useState<number | null>(null)
 
+  // Fonte dos times/jogos: dados oficiais do campeonato ou ensaio local (preferência deste aparelho).
+  const [fonte, setFonteState] = useState<FonteMesa>(() => lerFonteMesa(typeof window === 'undefined' ? null : window.localStorage))
+  const setFonte = (f: FonteMesa) => {
+    setFonteState(f)
+    setCentralPreview(f === 'teste')
+    try { window.localStorage.setItem(FONTE_MESA_KEY, f) } catch { /* armazenamento bloqueado: vale só nesta sessão */ }
+  }
+  // Dados oficiais: carregados no modo Campeonato e sempre que há jogo vinculado (para validar o vínculo).
+  const campeonato = useCampeonatoMesa(fonte === 'campeonato' || !!state.tournament)
+  const vinculo = state.tournament && campeonato.dados
+    ? situacaoDoVinculo(state.tournament, campeonato.dados.torneioId, campeonato.dados.jogos)
+    : null
+
   // Cenas da Central com dados simulados (?preview=1), para ensaiar a live
-  const [centralPreview, setCentralPreview] = useState(false)
+  const [centralPreview, setCentralPreview] = useState(() => lerFonteMesa(typeof window === 'undefined' ? null : window.localStorage) === 'teste')
   // 2° Pior: sem Repescagem → a cena vira "Cruzamentos da Double". Sem resposta do backend, mantém o catálogo completo.
   const [comRepescagem, setComRepescagem] = useState(true)
   useEffect(() => {
@@ -121,9 +137,6 @@ export default function StreamingMesa() {
   const [newGameLabel, setNewGameLabel] = useState('')
 
   // Integração com Torneio Oficial
-  const [torneiosList, setTorneiosList] = useState<Torneio[]>([])
-  const [selectedTorneioId, setSelectedTorneioId] = useState<number | null>(null)
-  const [torneioJogos, setTorneioJogos] = useState<Jogo[]>([])
   const [showMatchPicker, setShowMatchPicker] = useState(false)
   const [showFinalizeModal, setShowFinalizeModal] = useState(false)
   const [loadingTournament, setLoadingTournament] = useState(false)
@@ -161,11 +174,11 @@ export default function StreamingMesa() {
 
       const playersA: StreamingPlayer[] = elenco
         .filter(m => m.time_id === jogo.time_a_id)
-        .map(m => ({ id: `p_${m.membro_id}`, name: m.nome, membroId: m.membro_id }))
+        .map(m => ({ id: `p_${m.membro_id}`, name: m.nome, membroId: m.membro_id, photo: m.foto ?? null }))
 
       const playersB: StreamingPlayer[] = elenco
         .filter(m => m.time_id === jogo.time_b_id)
-        .map(m => ({ id: `p_${m.membro_id}`, name: m.nome, membroId: m.membro_id }))
+        .map(m => ({ id: `p_${m.membro_id}`, name: m.nome, membroId: m.membro_id, photo: m.foto ?? null }))
 
       const teamA: StreamingTeam = {
         id: `t_${jogo.time_a_id}`,
@@ -175,6 +188,7 @@ export default function StreamingMesa() {
         score: 0,
         fouls: 0,
         players: playersA,
+        logo: sumulaData.jogo.time_a_logo ?? null,
       }
 
       const teamB: StreamingTeam = {
@@ -185,6 +199,7 @@ export default function StreamingMesa() {
         score: 0,
         fouls: 0,
         players: playersB,
+        logo: sumulaData.jogo.time_b_logo ?? null,
       }
 
       if (jogo.status === 'agendado' || jogo.status === 'chamado') {
@@ -213,6 +228,7 @@ export default function StreamingMesa() {
 
       showToast(`Partida ${jogo.codigo} carregada na mesa!`)
       setShowMatchPicker(false)
+      void campeonato.recarregar()
     } catch (err) {
       showToast('Erro ao carregar partida: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
@@ -229,7 +245,12 @@ export default function StreamingMesa() {
         showToast('Nenhum torneio cadastrado')
         return
       }
-      const activeT = list.find(t => t.estado !== 'FINALIZADO') || list[0]
+      const ativoId = escolherTorneioAtivo(list)
+      const activeT = list.find(t => t.id === ativoId)
+      if (!activeT) {
+        showToast('Nenhum torneio Misto cadastrado')
+        return
+      }
       const detalhe = await torneioApi.detalhe(activeT.id)
 
       const jogosRes = await torneioApi.jogos(activeT.id)
@@ -260,37 +281,10 @@ export default function StreamingMesa() {
     }
   }
 
-  const openMatchPicker = async () => {
-    setLoadingTournament(true)
-    try {
-      const res = await torneioApi.listar()
-      const list = res?.torneios || []
-      setTorneiosList(list)
-      if (list.length > 0) {
-        const tid = selectedTorneioId || (state.tournament?.torneioId ?? list.find(t => t.estado !== 'FINALIZADO')?.id ?? list[0].id)
-        setSelectedTorneioId(tid)
-        const jRes = await torneioApi.jogos(tid)
-        setTorneioJogos(jRes?.jogos ? jRes.jogos.filter(j => j.is_bye === 0 && j.time_a_id && j.time_b_id) : [])
-      }
-      setShowMatchPicker(true)
-    } catch (err) {
-      showToast('Erro ao listar jogos: ' + (err instanceof Error ? err.message : String(err)))
-    } finally {
-      setLoadingTournament(false)
-    }
-  }
-
-  const handleSelectTorneioTab = async (torneioId: number) => {
-    setSelectedTorneioId(torneioId)
-    setLoadingTournament(true)
-    try {
-      const jRes = await torneioApi.jogos(torneioId)
-      setTorneioJogos(jRes?.jogos ? jRes.jogos.filter(j => j.is_bye === 0 && j.time_a_id && j.time_b_id) : [])
-    } catch (err) {
-      showToast('Erro ao carregar jogos: ' + (err instanceof Error ? err.message : String(err)))
-    } finally {
-      setLoadingTournament(false)
-    }
+  // Lista do campeonato ativo (mesmo componente da aba Jogos), sempre com dados frescos.
+  const openMatchPicker = () => {
+    setShowMatchPicker(true)
+    void campeonato.recarregar()
   }
 
   const askUnlinkMatch = () => setConfirmDlg({
@@ -356,6 +350,7 @@ export default function StreamingMesa() {
       setFinalizeNotes('')
       setFinalizeOvertime(false)
       showToast(`Partida ${tourney.jogoCodigo} encerrada e oficializada no torneio!`)
+      void campeonato.recarregar()
     } catch (err) {
       showToast('Erro ao oficializar resultado: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
@@ -700,8 +695,33 @@ export default function StreamingMesa() {
           </div>
 
           {/* Banner de Integração com o Torneio */}
+          {state.tournament && vinculo && vinculo.tipo !== 'ok' && (
+            <div className="stm-tourney-alerta" role="alert">
+              <div>
+                <b>⚠ Jogo da mesa desatualizado</b>
+                <span>
+                  {vinculo.tipo === 'jogo_removido' && `O jogo ${state.tournament.jogoCodigo} carregado aqui não existe mais no campeonato (a tabela foi refeita). Os times e atletas na mesa podem estar errados.`}
+                  {vinculo.tipo === 'times_mudaram' && `Os times do jogo ${state.tournament.jogoCodigo} mudaram no campeonato desde que ele foi carregado.`}
+                  {vinculo.tipo === 'outro_torneio' && `Este jogo é de outro torneio (${state.tournament.torneioNome}), não do campeonato atual.`}
+                </span>
+              </div>
+              <div className="stm-tourney-actions">
+                {vinculo.tipo === 'jogo_removido' && vinculo.substituto && (
+                  <button type="button" className="stm-btn mini primary" disabled={loadingTournament} onClick={() => vinculo.substituto && campeonato.dados && loadGameIntoMesa(campeonato.dados.torneioId, campeonato.dados.torneioNome, vinculo.substituto)}>
+                    Recarregar {vinculo.substituto.codigo} atual
+                  </button>
+                )}
+                {vinculo.tipo === 'times_mudaram' && campeonato.dados && (
+                  <button type="button" className="stm-btn mini primary" disabled={loadingTournament} onClick={() => campeonato.dados && loadGameIntoMesa(campeonato.dados.torneioId, campeonato.dados.torneioNome, vinculo.jogo)}>
+                    Recarregar times
+                  </button>
+                )}
+                <button type="button" className="stm-btn mini" onClick={openMatchPicker}>Escolher outro jogo</button>
+              </div>
+            </div>
+          )}
           {state.tournament ? (
-            <div className="stm-tourney-bar">
+            <div className={`stm-tourney-bar ${vinculo && vinculo.tipo !== 'ok' ? 'stale' : ''}`}>
               <div className="stm-tourney-info">
                 <span className="stm-tourney-badge">🏆 Torneio</span>
                 <span>
@@ -1291,6 +1311,7 @@ export default function StreamingMesa() {
 
           {/* Abas: Times, Jogos, Resultados, Ajustes */}
           <section className="stm-card">
+            <FonteSwitch fonte={fonte} onChange={setFonte} />
             <div className="stm-tabs">
               <button
                 type="button"
@@ -1322,8 +1343,27 @@ export default function StreamingMesa() {
               </button>
             </div>
 
-            {/* Aba Times */}
-            {activeTab === 'teams' && (
+            {fonte === 'teste' && (activeTab === 'teams' || activeTab === 'games') && (
+              <div className="stm-teste-aviso">🧪 <b>Modo teste</b> — times e fila ficam só neste aparelho e não mudam o campeonato. Para operar os jogos oficiais, volte para <button type="button" onClick={() => setFonte('campeonato')}>Campeonato</button>.</div>
+            )}
+
+            {/* Aba Times — oficial */}
+            {activeTab === 'teams' && fonte === 'campeonato' && (
+              <CampeonatoTimes dados={campeonato.dados} carregando={campeonato.carregando} erro={campeonato.erro} onRecarregar={campeonato.recarregar} />
+            )}
+
+            {/* Aba Jogos — oficial */}
+            {activeTab === 'games' && fonte === 'campeonato' && (
+              <CampeonatoJogos
+                dados={campeonato.dados} carregando={campeonato.carregando} erro={campeonato.erro} onRecarregar={campeonato.recarregar}
+                jogoNaMesaId={vinculo?.tipo === 'ok' ? state.tournament?.jogoId ?? null : null}
+                carregandoJogo={loadingTournament}
+                onCarregar={j => campeonato.dados && loadGameIntoMesa(campeonato.dados.torneioId, campeonato.dados.torneioNome, j)}
+              />
+            )}
+
+            {/* Aba Times — teste (local) */}
+            {activeTab === 'teams' && fonte === 'teste' && (
               <div>
                 <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
                   <button
@@ -1464,8 +1504,8 @@ export default function StreamingMesa() {
               </div>
             )}
 
-            {/* Aba Jogos */}
-            {activeTab === 'games' && (
+            {/* Aba Jogos — teste (fila local) */}
+            {activeTab === 'games' && fonte === 'teste' && (
               <div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
                   <select
@@ -2184,70 +2224,17 @@ export default function StreamingMesa() {
         <div className="stm-modal-backdrop" onClick={() => setShowMatchPicker(false)}>
           <div className="stm-modal-box stm-match-modal" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0 }}>🏆 Selecionar Partida do Torneio</h3>
-              <button type="button" className="stm-btn mini" onClick={() => setShowMatchPicker(false)}>✕</button>
+              <h3 style={{ margin: 0 }}>🏆 Escolher jogo do campeonato</h3>
+              <button type="button" className="stm-btn mini" onClick={() => setShowMatchPicker(false)} aria-label="Fechar">✕</button>
             </div>
-
-            {torneiosList.length > 1 && (
-              <div style={{ display: 'flex', gap: 6, margin: '12px 0 6px', overflowX: 'auto' }}>
-                {torneiosList.map(t => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={`stm-btn mini ${t.id === selectedTorneioId ? 'primary' : ''}`}
-                    onClick={() => handleSelectTorneioTab(t.id)}
-                  >
-                    {t.nome} ({t.categoria})
-                  </button>
-                ))}
-              </div>
-            )}
-
             <div className="stm-match-list">
-              {loadingTournament && <div style={{ padding: 20, textAlign: 'center', opacity: 0.7 }}>Carregando partidas…</div>}
-
-              {!loadingTournament && torneioJogos.length === 0 && (
-                <div style={{ padding: 20, textAlign: 'center', opacity: 0.7 }}>
-                  Nenhuma partida com times definidos encontrada.
-                </div>
-              )}
-
-              {!loadingTournament && torneioJogos.map(j => {
-                const isCurrent = state.tournament?.jogoId === j.id
-                const isLive = j.status === 'em_andamento'
-                return (
-                  <button
-                    key={j.id}
-                    type="button"
-                    className={`stm-match-item ${isCurrent ? 'current' : ''}`}
-                    onClick={() => {
-                      const t = torneiosList.find(x => x.id === (selectedTorneioId || j.torneio_id))
-                      loadGameIntoMesa(j.torneio_id, t?.nome || 'Torneio', j)
-                    }}
-                  >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span className="stm-tag" style={{ background: isLive ? 'var(--pal-orange, #ff931e)' : undefined }}>
-                          {j.codigo}
-                        </span>
-                        <span style={{ fontSize: 13, opacity: 0.8 }}>{j.fase_rotulo}</span>
-                        {isCurrent && <span style={{ color: 'var(--pal-magenta, #de04ac)', fontWeight: 800, fontSize: 12 }}>● ATIVO NA MESA</span>}
-                      </div>
-                      <div style={{ fontSize: 16, fontWeight: 700, marginTop: 4 }}>
-                        {j.time_a_nome} <span style={{ opacity: 0.6 }}>×</span> {j.time_b_nome}
-                      </div>
-                    </div>
-                    <div style={{ textAlign: 'right', fontSize: 12, opacity: 0.8 }}>
-                      <div>Status: <b>{j.status}</b></div>
-                      {j.placar_a != null && j.placar_b != null && (
-                        <div style={{ fontWeight: 800, fontSize: 14 }}>{j.placar_a} × {j.placar_b}</div>
-                      )}
-                    </div>
-                  </button>
-                )
-              })}
+              <CampeonatoJogos
+                dados={campeonato.dados} carregando={campeonato.carregando} erro={campeonato.erro} onRecarregar={campeonato.recarregar}
+                jogoNaMesaId={vinculo?.tipo === 'ok' ? state.tournament?.jogoId ?? null : null}
+                carregandoJogo={loadingTournament}
+                onCarregar={j => campeonato.dados && loadGameIntoMesa(campeonato.dados.torneioId, campeonato.dados.torneioNome, j)}
+              />
             </div>
-
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
               <button type="button" className="stm-btn" onClick={() => setShowMatchPicker(false)}>
                 Fechar

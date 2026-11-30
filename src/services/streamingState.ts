@@ -31,6 +31,8 @@ export interface StreamingPlayer {
   name: string
   nivel?: number
   membroId?: number
+  /** Foto local da atleta (vinda do campeonato), mostrada no gol */
+  photo?: string | null
 }
 
 export interface StreamingTeam {
@@ -41,6 +43,8 @@ export interface StreamingTeam {
   players: StreamingPlayer[]
   score: number
   fouls: number
+  /** Brasão local do time (vindo do campeonato) */
+  logo?: string | null
 }
 
 export interface StreamingClock {
@@ -447,15 +451,16 @@ export function uid(): string {
 export function normPlayers(list: unknown): StreamingPlayer[] {
   if (!Array.isArray(list)) return []
   return list
-    .map(p => {
+    .map((p): StreamingPlayer | null => {
       if (typeof p === 'string') return { id: uid(), name: p }
       if (p && typeof p === 'object' && 'name' in p) {
-        const item = p as { id?: string; name: unknown; nivel?: unknown; membroId?: unknown }
+        const item = p as { id?: string; name: unknown; nivel?: unknown; membroId?: unknown; photo?: unknown }
         return {
           id: item.id || uid(),
           name: String(item.name || ''),
           nivel: typeof item.nivel === 'number' ? item.nivel : undefined,
           membroId: typeof item.membroId === 'number' ? item.membroId : undefined,
+          photo: typeof item.photo === 'string' && item.photo ? item.photo : undefined,
         }
       }
       return null
@@ -475,6 +480,7 @@ export function normTeams(list: unknown): StreamingTeam[] {
       score: typeof raw.score === 'number' ? raw.score : 0,
       fouls: typeof raw.fouls === 'number' ? raw.fouls : 0,
       players: normPlayers(raw.players),
+      logo: typeof raw.logo === 'string' && raw.logo ? raw.logo : undefined,
     }
   })
 }
@@ -696,4 +702,32 @@ export function applyHistoryEdit(h: StreamingHistoryItem, eventId: string, patch
   })
   const gols = (side: 'a' | 'b') => events.filter(e => e.type === 'goal' && e.side === side && !e.fxPending).length
   return { ...h, events, sa: gols('a'), sb: gols('b') }
+}
+
+/** Time "vazio" da mesa depois de finalizar um jogo: nada é placar de ninguém. */
+export function timeADefinir(lado: 'a' | 'b'): StreamingTeam {
+  return { id: '', name: 'A definir', short: '—', color: lado === 'a' ? '#5b5266' : '#3f3a48', score: 0, fouls: 0, players: [] }
+}
+
+/**
+ * Limpa a mesa depois de finalizar (ou desvincular) um jogo do campeonato: tira os
+ * times, zera placar/relógio/lances/pausas e o vínculo. A mesa passa a exigir que o
+ * próximo jogo seja escolhido — assim nenhum jogo de fora do campeonato fica sendo
+ * marcado por engano. Cena da Central e textos na tela continuam como estavam.
+ */
+export function limparMesa(s: StreamingState): StreamingState {
+  s.tournament = null
+  s.a = timeADefinir('a')
+  s.b = timeADefinir('b')
+  s.label = ''
+  s.clock = { running: false, elapsed: 0, startedAt: 0 }
+  s.events = []
+  s.fx = null
+  s.pauses = emptyPauses()
+  return s
+}
+
+/** A mesa está sem jogo (times "A definir")? */
+export function mesaSemJogo(s: Pick<StreamingState, 'a' | 'b' | 'tournament'>): boolean {
+  return !s.tournament && s.a.id === '' && s.b.id === ''
 }
