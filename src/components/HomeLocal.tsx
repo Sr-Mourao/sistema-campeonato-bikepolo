@@ -22,7 +22,7 @@ export default function HomeLocal() {
             <MapPin size={22} strokeWidth={2.2} aria-hidden="true" />
             <span>{LOCAL.endereco}<br />{LOCAL.cidade}</span>
           </address>
-          <p className="home-local-note">Traga a torcida! Os horários dos jogos ficam na página do torneio.</p>
+          <p className="home-local-note">Vagas para estacionar carro na Rua do Herval 420.</p>
           <a className="home-local-btn" href={LOCAL.link} target="_blank" rel="noopener noreferrer">
             <Navigation size={18} strokeWidth={2.4} aria-hidden="true" /> Como chegar
           </a>

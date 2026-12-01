@@ -424,7 +424,7 @@ export function HomeQuickLinks() {
           ))}
         </div>
         {operacionaisVisiveis.length > 0 && <div className="home-operational-grid">{operacionaisVisiveis.map(link => <a key={link.href} href={link.href} {...(link.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className={`home-link-card home-link-card--operational ${link.className}`}><span className="home-link-icon" aria-hidden="true">{link.icon}</span><span className="home-link-label">{link.label}</span><span className="home-link-description">{link.description}</span></a>)}</div>}
-        <div className="home-more"><div><span>Mais do campeonato</span><p>Acessos úteis para quem participa do evento.</p></div><nav>{maisVisiveis.map(link => <a href={link.href} key={link.href}><span aria-hidden="true">{link.icon}</span>{link.label}</a>)}</nav></div>
+        <div className="home-more"><div><span>APOIE NOSSO CLUBE</span><p>Compre da nossa lojinha para fortalecer nossa comunidade.</p></div><nav>{maisVisiveis.map(link => <a href={link.href} key={link.href}><span aria-hidden="true">{link.icon}</span>{link.label}</a>)}</nav></div>
       </div>
     </section>
   )
