@@ -2,6 +2,7 @@ import { useState, useEffect, lazy, Suspense, type ReactNode } from 'react'
 import Hero from './components/Hero'
 import FAQ, { HomeQuickLinks } from './components/FAQ'
 import Footer from './components/Footer'
+import HomeLocal from './components/HomeLocal'
 import Apoie from './pages/Apoie'
 import Inscricoes from './pages/Inscricoes'
 import MinhaInscricao from './pages/MinhaInscricao'
@@ -190,6 +191,7 @@ export default function App() {
     <>
       <Hero />
       <HomeQuickLinks />
+      <HomeLocal />
       <Footer />
     </>
   )

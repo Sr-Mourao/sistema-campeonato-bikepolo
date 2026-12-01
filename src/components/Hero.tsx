@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import './Hero.css'
 import { usePatrocinadores } from '../hooks/usePatrocinadores'
 import SiteNavbar from './SiteNavbar'
+import LogoFaixa from './LogoFaixa'
 import { hrefOculto } from './siteNav'
 
 const HERO_IMGS = [
@@ -22,10 +23,6 @@ const HERO_IMGS = [
 function pickRandom(exclude?: string) {
   const pool = exclude ? HERO_IMGS.filter(x => x !== exclude) : HERO_IMGS
   return pool[Math.floor(Math.random() * pool.length)]
-}
-
-function logoFallback(e: React.SyntheticEvent<HTMLImageElement>) {
-  ;(e.currentTarget as HTMLImageElement).style.visibility = 'hidden'
 }
 
 export default function Hero() {
@@ -117,12 +114,11 @@ export default function Hero() {
                         aria-hidden={group === 1 ? 'true' : undefined}
                       >
                         {comLogo.map(p => (
-                          <img
+                          <LogoFaixa
                             key={`${group}-${p.slug}`}
-                            src={p.logo ?? undefined}
+                            src={p.logo ?? ''}
                             alt={p.nome}
-                            className="red-zone-logo"
-                            onError={logoFallback}
+                            escala={p.escala}
                           />
                         ))}
                       </div>
