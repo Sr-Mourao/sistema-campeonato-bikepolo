@@ -459,7 +459,7 @@
   .red-zone-label,
   .red-zone-sep { display: block; }
 
-  .red-zone-logo { height: clamp(24px, 2vw, 34px); }
+  .red-zone-logo { height: clamp(80px, 2vw, 80px); }
 
   .cta-btn {
     border-width: 2px;
