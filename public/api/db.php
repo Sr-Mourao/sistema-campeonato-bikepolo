@@ -289,6 +289,23 @@ function initSchema(PDO $pdo): void {
             criado_em TEXT DEFAULT (datetime('now'))
         );
 
+        CREATE TABLE IF NOT EXISTS patrocinadores (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            slug TEXT NOT NULL UNIQUE,
+            nome TEXT NOT NULL,
+            url TEXT NOT NULL DEFAULT '',
+            logo TEXT,
+            logo_original TEXT,
+            oculto INTEGER NOT NULL DEFAULT 0,
+            ordem INTEGER NOT NULL DEFAULT 0,
+            imagem BLOB,
+            imagem_mime TEXT,
+            imagem_versao INTEGER NOT NULL DEFAULT 0,
+            miniatura BLOB,
+            miniatura_mime TEXT,
+            miniatura_versao INTEGER NOT NULL DEFAULT 0
+        );
+
         -- Streaming (mesa ↔ overlays): estado ao vivo e catálogo de times.
         -- `dados` guarda o JSON cru como chegou (decodificar/recodificar trocaria {} por []).
         CREATE TABLE IF NOT EXISTS streaming_kv (
@@ -653,6 +670,9 @@ function initSchema(PDO $pdo): void {
         "ALTER TABLE pessoas ADD COLUMN foto_atualizado_em TEXT",
         "ALTER TABLE pessoas ADD COLUMN poloperator_id TEXT",
         "ALTER TABLE loj_produto_tamanhos ADD COLUMN estoque INTEGER DEFAULT NULL",
+        "ALTER TABLE patrocinadores ADD COLUMN miniatura BLOB",
+        "ALTER TABLE patrocinadores ADD COLUMN miniatura_mime TEXT",
+        "ALTER TABLE patrocinadores ADD COLUMN miniatura_versao INTEGER NOT NULL DEFAULT 0",
     ] as $migration) {
         try { $pdo->exec($migration); } catch (\PDOException $e) {}
     }

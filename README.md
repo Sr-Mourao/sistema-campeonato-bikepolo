@@ -656,7 +656,7 @@ Não há migration a rodar: `initSchema()` cuida disso na primeira requisição.
 │   │   ├── hero/ apoie/       fotografia do evento
 │   │   ├── times/ atletas/    UPLOADS em runtime — gitignored
 │   │   └── lojinha/           fotos de produto — gitignored
-│   ├── patrocinadores.json    ordem e arquivos das marcas (usada no overlay)
+│   ├── patrocinadores.json    dados iniciais importados para o painel de patrocinadores
 │   └── termos.txt             termos de participação
 │
 ├── src/
@@ -1322,7 +1322,7 @@ ao 10º Brasileiro. Aqui está a separação honesta.
 | Se a fase classificatória permite empate | Admin → Torneio → Configurações |
 | Times e elencos | Admin → Times (ou pelas inscrições) |
 | Produtos do bar e da lojinha | Admin |
-| Patrocinadores do overlay de intervalo | `public/patrocinadores.json` + `public/imgs/logos/originais/` |
+| Patrocinadores do overlay de intervalo | Painel em `/admin/patrocinadores` |
 | Nome do evento e contatos | `src/site.config.ts` |
 
 ### ⚙️ Um arquivo, mudança fácil
@@ -1378,8 +1378,7 @@ Coisas específicas do 10º Brasileiro espalhadas pelo código:
 2. `php scripts/db-init.php` num banco limpo (apague o do seed) para o evento
    real.
 3. Configure `env.php` com as **suas** credenciais.
-4. Troque `src/site.config.ts`, `index.html`, `public/identidade/`,
-   `public/patrocinadores.json`.
+4. Troque `src/site.config.ts`, `index.html` e `public/identidade/`. Atualize as marcas em `/admin/patrocinadores`.
 5. Ajuste preços e datas em `src/inscricoes.config.ts` e `db.php`.
 6. Reescreva `src/pages/torneio/regulamento/`, `public/termos.txt` e o FAQ.
 7. Decida o que fazer com `/apoie` — provavelmente reescrever ou remover a rota.

@@ -9,11 +9,11 @@ export interface SponsorAsset {
   url?: string
 }
 
-/** O intervalo usa exclusivamente os arquivos originais locais, nunca os SVGs derivados. */
+/** O intervalo aceita os originais locais e as imagens cadastradas no painel. */
 export function localSponsorAssets(lista: Patrocinador[]): SponsorAsset[] {
   return lista.flatMap(p => {
     const original = p.logoOriginal
-    if (!original?.startsWith('/imgs/logos/originais/')) return []
+    if (!original || (!original.startsWith('/imgs/logos/originais/') && !/^\/api\/patrocinadores\.php\?imagem=\d+&v=\d+$/.test(original))) return []
     return [{ nome: p.nome, slug: p.slug, src: original, url: p.url.trim() || undefined }]
   })
 }

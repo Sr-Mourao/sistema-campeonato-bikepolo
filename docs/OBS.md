@@ -229,21 +229,12 @@ intervalo separada, com apenas intervalo + câmera.
 
 ## Tela de intervalo
 
-`/torneio/overlay/intervalo` mostra **uma marca por vez**, na ordem de
-`public/patrocinadores.json`, **8 segundos** por marca, com crossfade. Depois da
-última volta à primeira, sem quadro vazio.
+O overlay `/torneio/overlay/intervalo` mostra uma marca por vez, por **8 segundos**,
+na ordem de exibição definida em **Admin → Patrocinadores**. Depois da última,
+volta à primeira com uma transição gradual.
 
-Os arquivos vêm **exclusivamente** de `public/imgs/logos/originais/` — os SVGs
-derivados e URLs externas não são usados nesta tela.
-
-Para trocar os patrocinadores: edite `public/patrocinadores.json`, ponha os
-arquivos em `public/imgs/logos/originais/` e rode:
-
-```bash
-node scripts/validate-sponsors.mjs
-```
-
-que confere se todo caminho declarado existe em disco.
+O painel permite atualizar as imagens e ocultar marcas. O overlay usa a imagem
+enviada pelo painel ou a imagem original do cadastro importado.
 
 ---
 

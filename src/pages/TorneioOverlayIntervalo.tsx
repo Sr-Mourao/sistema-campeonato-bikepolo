@@ -13,8 +13,7 @@ const PALCO = { largura: 1920, altura: 1080 }
    Enquanto estiverem null, a tela mostra um placeholder "TROCAR" no lugar.
    - LOGO_CAMPEONATO: arquivo em public/ (ex.: '/identidade/logo-2pior.svg')
    - QR_LINK: endereço que o QR code abre (ex.: 'https://piorbicipolo.com.br/torneio')
-   Patrocinadores: lista em public/patrocinadores.json (campo "logoOriginal") e
-   arquivos em public/imgs/logos/originais/. ─────────────────────────────── */
+   Patrocinadores: lista publicada no painel administrativo. ─────────────────────────────── */
 const LOGO_CAMPEONATO: string | null = '/identidade/overlay/logo-camp-horizontal.webp'
 const QR_LINK: string | null = null
 

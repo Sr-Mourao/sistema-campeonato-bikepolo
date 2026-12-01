@@ -366,7 +366,7 @@ export default function Apoie() {
               const cls = 'ap-supporter'
               const inner = (
                 <>
-                  <img src={p.logoOriginal} alt={p.nome} className="ap-supporter-logo" onError={imgFallback} />
+                  <img src={p.logoOriginal ?? undefined} alt={p.nome} className="ap-supporter-logo" onError={imgFallback} />
                   <span className="ap-supporter-name">{p.nome}</span>
                 </>
               )

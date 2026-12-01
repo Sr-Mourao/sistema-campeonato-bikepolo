@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   LayoutDashboard, Users, Shield, DollarSign,
-  CheckSquare, UtensilsCrossed, BedDouble, LogOut, Menu, X, Settings, ShoppingBag, AlertTriangle, Copy, Check, Trophy, WalletCards, Award, Radio
+  CheckSquare, UtensilsCrossed, BedDouble, LogOut, Menu, X, Settings, ShoppingBag, AlertTriangle, Copy, Check, Trophy, WalletCards, Award, Radio, Handshake
 } from 'lucide-react'
 import { navigate } from '../adminApi'
 import Dashboard from '../pages/Dashboard'
@@ -13,6 +13,7 @@ import Alimentacao from '../pages/Alimentacao'
 import Alojamento from '../pages/Alojamento'
 import Configuracoes from '../pages/Configuracoes'
 import Lojinha from '../pages/lojinha'
+import Patrocinadores from '../pages/Patrocinadores'
 import TorneioAdmin from '../torneio'
 import CarteiraAdmin from '../pages/Carteira'
 import AwardsAdmin from '../pages/Awards'
@@ -31,6 +32,7 @@ const NAV = [
   { path: '/admin/alimentacao',    label: 'Alimentação',   icon: UtensilsCrossed },
   { path: '/admin/alojamento',     label: 'Alojamento',    icon: BedDouble },
   { path: '/admin/lojinha',        label: 'Lojinha',       icon: ShoppingBag },
+  { path: '/admin/patrocinadores', label: 'Patrocinadores', icon: Handshake },
   { path: '/admin/configuracoes',  label: 'Configurações', icon: Settings },
 ]
 
@@ -108,6 +110,7 @@ export default function AdminLayout({ path, onLogout }: Props) {
     if (path.startsWith('/admin/alimentacao'))   return <Alimentacao />
     if (path.startsWith('/admin/alojamento'))    return <Alojamento />
     if (path.startsWith('/admin/lojinha'))       return <Lojinha />
+    if (path.startsWith('/admin/patrocinadores')) return <Patrocinadores />
     if (path.startsWith('/admin/configuracoes')) return <Configuracoes />
     return <Dashboard />
   }

@@ -119,7 +119,7 @@ export default function Hero() {
                         {comLogo.map(p => (
                           <img
                             key={`${group}-${p.slug}`}
-                            src={p.logo}
+                            src={p.logo ?? undefined}
                             alt={p.nome}
                             className="red-zone-logo"
                             onError={logoFallback}

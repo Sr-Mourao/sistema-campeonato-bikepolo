@@ -1,5 +1,5 @@
 /**
- * Confere a primeira marca de public/patrocinadores.json na Home (faixa "Apoiadores")
+ * Confere a primeira marca publicada no cadastro na Home (faixa "Apoiadores")
  * e na rotação do overlay de intervalo. Precisa do site rodando:
  *   BASE=http://127.0.0.1:5190 node scripts/verify-sponsors.mjs   (padrão: 127.0.0.1:5190)
  *   PW_CHANNEL=msedge                                               (opcional)
@@ -8,16 +8,18 @@ import { chromium } from 'playwright'
 import fs from 'node:fs/promises'
 
 const BASE = process.env.BASE || 'http://127.0.0.1:5190'
-const lista = JSON.parse(await fs.readFile(new URL('../public/patrocinadores.json', import.meta.url), 'utf8'))
+const resposta = await fetch(`${BASE}/api/patrocinadores.php`)
+if (!resposta.ok) throw new Error(`API de patrocinadores retornou HTTP ${resposta.status}`)
+const lista = await resposta.json()
 const marca = lista[0]
-if (!marca) throw new Error('patrocinadores.json está vazio')
+if (!marca) throw new Error('Nenhum patrocinador publicado')
 
 const out = 'test-artifacts/sponsors'
 await fs.mkdir(out, { recursive: true })
 // PW_CHANNEL=msedge usa o Edge instalado (sem baixar o Chromium do Playwright)
 const browser = await chromium.launch({ headless: true, channel: process.env.PW_CHANNEL || undefined })
 
-// Home: a faixa usa o SVG ("logo") e repete o grupo para o marquee infinito
+// Home: a faixa usa o campo "logo" e repete o grupo para o marquee infinito
 if (marca.logo) {
   const homeContext = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   const home = await homeContext.newPage()
@@ -32,7 +34,7 @@ if (marca.logo) {
   await homeContext.close()
 }
 
-// Intervalo: só usa originais de /imgs/logos/originais/; a primeira marca entra primeiro
+// Intervalo: a primeira marca publicada entra primeiro, com sua imagem original
 const obsContext = await browser.newContext({ viewport: { width: 1920, height: 1080 } })
 const intervalo = await obsContext.newPage()
 await intervalo.goto(`${BASE}/torneio/overlay/intervalo`, { waitUntil: 'domcontentloaded' })

@@ -3,25 +3,23 @@ import { useState, useEffect } from 'react'
 export interface Patrocinador {
   nome: string
   slug: string
-  logo?: string
-  logoOriginal?: string
+  logo?: string | null
+  logoOriginal?: string | null
   url: string
-  /** Fica no JSON mas some de todas as superfícies (Home, rodapé, Apoie, intervalo) — reativar removendo a flag. */
-  oculto?: boolean
-}
-
-/** Remove os marcados como `oculto` — fonte única do filtro para todas as telas. */
-export function patrocinadoresVisiveis(lista: Patrocinador[]): Patrocinador[] {
-  return lista.filter(p => !p.oculto)
 }
 
 export function usePatrocinadores(): Patrocinador[] {
   const [lista, setLista] = useState<Patrocinador[]>([])
   useEffect(() => {
-    fetch('/patrocinadores.json')
-      .then(r => r.json())
-      .then((dados: Patrocinador[]) => setLista(patrocinadoresVisiveis(dados)))
+    const controller = new AbortController()
+    fetch('/api/patrocinadores.php', { signal: controller.signal })
+      .then(r => {
+        if (!r.ok) throw new Error('Falha ao carregar patrocinadores')
+        return r.json() as Promise<Patrocinador[]>
+      })
+      .then(setLista)
       .catch(() => {})
+    return () => controller.abort()
   }, [])
   return lista
 }

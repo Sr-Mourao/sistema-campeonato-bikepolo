@@ -4,6 +4,7 @@ import {
   PALETTE_STREAMING,
   SIMULATION_TEAMS,
   getClockDisplayText,
+  mesaTemTimes,
   pausedForText,
   POPUP_MS,
   textAgeMs,
@@ -56,6 +57,7 @@ export default function StreamingMesa() {
     nextGame,
     linkTournamentMatch,
     unlinkTournamentMatch,
+    finishTournamentMatch,
     resetAllMatch,
     startPause,
     togglePauseTimer,
@@ -83,6 +85,7 @@ export default function StreamingMesa() {
 
   // Fonte dos times/jogos: dados oficiais do campeonato ou ensaio local (preferência deste aparelho).
   const [fonte, setFonteState] = useState<FonteMesa>(() => lerFonteMesa(typeof window === 'undefined' ? null : window.localStorage))
+  const podeOperarJogo = mesaTemTimes(state) && (!!state.tournament || fonte === 'teste')
   const setFonte = (f: FonteMesa) => {
     setFonteState(f)
     setCentralPreview(f === 'teste')
@@ -289,7 +292,7 @@ export default function StreamingMesa() {
 
   const askUnlinkMatch = () => setConfirmDlg({
     title: 'Desvincular partida do torneio?',
-    msg: 'A mesa voltará ao modo avulso/simulação. Os lances atuais não serão enviados ao torneio.',
+    msg: 'Os lances atuais ficam na mesa. Para continuar com este jogo avulso, mude para a fonte Teste.',
     yes: 'Sim, desvincular',
     onYes: () => {
       unlinkTournamentMatch()
@@ -344,8 +347,7 @@ export default function StreamingMesa() {
       })
 
       // 4. Salvar no histórico local e limpar mesa
-      resetAllMatch()
-      unlinkTournamentMatch()
+      finishTournamentMatch(tourney)
       setShowFinalizeModal(false)
       setFinalizeNotes('')
       setFinalizeOvertime(false)
@@ -484,6 +486,7 @@ export default function StreamingMesa() {
 
       if (e.key === ' ' || e.code === 'Space') {
         e.preventDefault()
+        if (!podeOperarJogo) return
         toggleClock()
         showToast(state.clock.running ? '⏸ Pausado' : '▶ Cronômetro rodando')
         return
@@ -494,6 +497,8 @@ export default function StreamingMesa() {
         if (undo()) showToast('Desfeito')
         return
       }
+
+      if (!podeOperarJogo) return
 
       // Atalhos numéricos para gols rápidos
       const key = e.key
@@ -516,7 +521,7 @@ export default function StreamingMesa() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [addEvent, attrPrompt, confirmDlg, modalOpen, state.a.name, state.a.players, state.b.name, state.b.players, state.clock.running, toggleClock, undo])
+  }, [addEvent, attrPrompt, confirmDlg, modalOpen, podeOperarJogo, state.a.name, state.a.players, state.b.name, state.b.players, state.clock.running, toggleClock, undo])
 
   // Adição de lance com verificação de jogadoras
   const handleAddEvent = (type: 'goal' | 'foul', side: 'a' | 'b') => {
@@ -758,8 +763,8 @@ export default function StreamingMesa() {
           ) : (
             <div className="stm-tourney-bar unlinked">
               <div className="stm-tourney-info">
-                <span className="stm-tourney-badge off">Modo Avulso</span>
-                <span>Nenhum jogo do torneio vinculado à mesa.</span>
+                <span className="stm-tourney-badge off">{fonte === 'teste' ? 'Modo Teste' : 'Sem partida'}</span>
+                <span>{fonte === 'campeonato' ? 'Selecione uma partida do campeonato para operar a mesa.' : podeOperarJogo ? 'Partida de teste.' : 'Selecione os dois times para operar a mesa de teste.'}</span>
               </div>
               <div className="stm-tourney-actions">
                 <button
@@ -791,6 +796,7 @@ export default function StreamingMesa() {
               <button
                 type="button"
                 className="stm-team-btn"
+                disabled={fonte === 'campeonato' || !!state.tournament}
                 onClick={() => setPickerSide('a')}
                 title="Trocar time A"
               >
@@ -806,6 +812,7 @@ export default function StreamingMesa() {
                   <button
                     type="button"
                     className="stm-btn mini g"
+                    disabled={!podeOperarJogo}
                     onClick={() => handleAddEvent('goal', 'a')}
                   >
                     + Gol
@@ -824,6 +831,7 @@ export default function StreamingMesa() {
                     <button
                       type="button"
                       className="stm-btn mini f"
+                      disabled={!podeOperarJogo}
                       onClick={() => handleAddEvent('foul', 'a')}
                     >
                       + Falta
@@ -848,26 +856,27 @@ export default function StreamingMesa() {
               {pausedFor && <div className="stm-paused-for">⏸ parado há {pausedFor}</div>}
 
               <div className="stm-btnrow">
-                <button type="button" className="stm-btn" onClick={() => adjustClock(-10)}>
+                <button type="button" className="stm-btn" disabled={!podeOperarJogo} onClick={() => adjustClock(-10)}>
                   −10s
                 </button>
                 <button
                   type="button"
                   className={`stm-btn primary ${state.clock.running ? 'on' : ''}`}
+                  disabled={!podeOperarJogo}
                   onClick={toggleClock}
                 >
                   {state.clock.running ? '⏸ Pausar' : '▶ Iniciar'}
                 </button>
-                <button type="button" className="stm-btn" onClick={() => adjustClock(10)}>
+                <button type="button" className="stm-btn" disabled={!podeOperarJogo} onClick={() => adjustClock(10)}>
                   +10s
                 </button>
               </div>
 
               <div className="stm-btnrow" style={{ marginTop: 4 }}>
-                <button type="button" className="stm-btn mini" onClick={askResetClock}>
+                <button type="button" className="stm-btn mini" disabled={!podeOperarJogo} onClick={askResetClock}>
                   Zerar Tempo
                 </button>
-                <button type="button" className="stm-btn mini" onClick={askSwapSides}>
+                <button type="button" className="stm-btn mini" disabled={!podeOperarJogo} onClick={askSwapSides}>
                   ⇄ Inverter Lados
                 </button>
               </div>
@@ -878,6 +887,7 @@ export default function StreamingMesa() {
               <button
                 type="button"
                 className="stm-team-btn"
+                disabled={fonte === 'campeonato' || !!state.tournament}
                 onClick={() => setPickerSide('b')}
                 title="Trocar time B"
               >
@@ -893,6 +903,7 @@ export default function StreamingMesa() {
                   <button
                     type="button"
                     className="stm-btn mini g"
+                    disabled={!podeOperarJogo}
                     onClick={() => handleAddEvent('goal', 'b')}
                   >
                     + Gol
@@ -911,6 +922,7 @@ export default function StreamingMesa() {
                     <button
                       type="button"
                       className="stm-btn mini f"
+                      disabled={!podeOperarJogo}
                       onClick={() => handleAddEvent('foul', 'b')}
                     >
                       + Falta
@@ -929,7 +941,7 @@ export default function StreamingMesa() {
           </div>
 
           {/* Pausas dos times */}
-          <div className="stm-pauses">
+          {podeOperarJogo && <div className="stm-pauses">
             {(['a', 'b'] as const).map(side => (
               <PausePanel
                 key={side}
@@ -948,7 +960,7 @@ export default function StreamingMesa() {
                 onAnnul={askAnnulPause}
               />
             ))}
-          </div>
+          </div>}
 
           {/* Elencos Ao Vivo com botões rápidos */}
           <div className="stm-rosters">
@@ -983,6 +995,7 @@ export default function StreamingMesa() {
                           <button
                             type="button"
                             className="stm-btn mini g"
+                            disabled={!podeOperarJogo}
                             onClick={() => {
                               addEvent('goal', 'a', p.id)
                               showToast(`GOL: ${p.name}`)
@@ -994,6 +1007,7 @@ export default function StreamingMesa() {
                             type="button"
                             className="stm-btn mini f"
                             style={{ marginLeft: 4 }}
+                            disabled={!podeOperarJogo}
                             onClick={() => {
                               addEvent('foul', 'a', p.id)
                               showToast(`FALTA: ${p.name}`)
@@ -1047,6 +1061,7 @@ export default function StreamingMesa() {
                           <button
                             type="button"
                             className="stm-btn mini g"
+                            disabled={!podeOperarJogo}
                             onClick={() => {
                               addEvent('goal', 'b', p.id)
                               showToast(`GOL: ${p.name}`)
@@ -1058,6 +1073,7 @@ export default function StreamingMesa() {
                             type="button"
                             className="stm-btn mini f"
                             style={{ marginLeft: 4 }}
+                            disabled={!podeOperarJogo}
                             onClick={() => {
                               addEvent('foul', 'b', p.id)
                               showToast(`FALTA: ${p.name}`)
@@ -1096,6 +1112,7 @@ export default function StreamingMesa() {
               type="button"
               className="stm-btn primary"
               style={{ alignSelf: 'flex-end', height: 38 }}
+              disabled={!podeOperarJogo}
               onClick={askNextGame}
             >
               {state.tournament ? '🏁 Finalizar Partida' : 'Próximo Jogo ▶'}
@@ -1146,7 +1163,7 @@ export default function StreamingMesa() {
 
           {/* Reiniciar: discreto, no fim da coluna, e pede para digitar ZERAR */}
           <div className="stm-danger-zone">
-            <button type="button" className="stm-btn mini" onClick={askRestartMatch}>
+            <button type="button" className="stm-btn mini" disabled={!podeOperarJogo} onClick={askRestartMatch}>
               ↺ Reiniciar partida (zera lances)
             </button>
           </div>
@@ -1881,7 +1898,7 @@ export default function StreamingMesa() {
                   <button
                     type="button"
                     className="stm-btn danger"
-                    onClick={askRestartMatch}
+                    disabled={!podeOperarJogo} onClick={askRestartMatch}
                   >
                     Zerar partida atual (lances e relógio)
                   </button>

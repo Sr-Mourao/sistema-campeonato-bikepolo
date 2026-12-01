@@ -6,6 +6,7 @@ import {
   calculateElapsed,
   emptyPauses,
   limparMesa,
+  mesaTemTimes,
   getClockDisplayText,
   getStreamingDevice,
   hydrateStreamingState,
@@ -354,6 +355,7 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
   // Relógio
   const toggleClock = useCallback(() => {
     mutate(s => {
+      if (!mesaTemTimes(s)) return s
       const isRunning = !s.clock.running
       if (!isRunning && s.clock.running) {
         s.clock = {
@@ -409,6 +411,7 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
   const addEvent = useCallback((type: 'goal' | 'foul', side: 'a' | 'b', pid?: string | null) => {
     const newEventId = uid()
     mutate(s => {
+      if (!mesaTemTimes(s)) return s
       const team = s[side]
       const player = pid ? team.players.find(p => p.id === pid) : null
       const clockStr = getClockDisplayText(s.clock, s.settings, clockOffsetRef.current)
@@ -681,6 +684,7 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
 
   const nextGame = useCallback(() => {
     mutate(s => {
+      if (!mesaTemTimes(s)) return s
       // Salva o jogo atual no histórico se houver lances
       if (s.events.length > 0 || s.a.score > 0 || s.b.score > 0) {
         s.history.unshift({
@@ -700,12 +704,15 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
         const match = s.schedule[nextIdx]
         const teamA = teams.find(t => t.id === match.a)
         const teamB = teams.find(t => t.id === match.b)
-        if (teamA) s.a = { ...teamA, score: 0, fouls: 0 }
-        if (teamB) s.b = { ...teamB, score: 0, fouls: 0 }
+        if (!teamA || !teamB) return limparMesa(s)
+        s.a = { ...teamA, score: 0, fouls: 0 }
+        s.b = { ...teamB, score: 0, fouls: 0 }
         s.label = match.label
         s.current = nextIdx
         match.done = true
       }
+
+      if (nextIdx >= s.schedule.length) return limparMesa(s)
 
       // Zera cronômetro e eventos
       s.clock = { running: false, elapsed: 0, startedAt: 0 }
@@ -723,6 +730,7 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
   // ── Pausas dos times (técnica limitada, mecânica ilimitada) ─────────────
   const startPause = useCallback((side: 'a' | 'b', kind: 'tech' | 'mech') => {
     mutate(s => {
+      if (!mesaTemTimes(s)) return s
       const ps = s.pauses[side]
       if (ps.active) return s
       if (kind === 'tech' && ps.techUsed >= (s.settings.techMax ?? 2)) return s
@@ -839,9 +847,13 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
     }, { stampDomain: 'jogo' })
   }, [mutate])
 
-  /** Finalizou/desvinculou um jogo do campeonato: mesa sem times até escolher o próximo. */
-  const clearMatch = useCallback(() => {
-    mutate(s => limparMesa(s), { stampDomain: 'jogo' })
+  const finishTournamentMatch = useCallback((match: StreamingTournamentLink) => {
+    undoStackRef.current.length = 0
+    const encerradoEm = Date.now() + clockOffsetRef.current
+    mutate(s => {
+      if (s.tournament?.torneioId !== match.torneioId || s.tournament.jogoId !== match.jogoId) return s
+      return limparMesa(s, encerradoEm)
+    }, { undoable: false, stampDomain: 'jogo' })
   }, [mutate])
 
   const resetAllMatch = useCallback(() => {
@@ -928,7 +940,7 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
     nextGame,
     linkTournamentMatch,
     unlinkTournamentMatch,
-    clearMatch,
+    finishTournamentMatch,
     resetAllMatch,
     startPause,
     togglePauseTimer,

@@ -715,7 +715,18 @@ export function timeADefinir(lado: 'a' | 'b'): StreamingTeam {
  * próximo jogo seja escolhido — assim nenhum jogo de fora do campeonato fica sendo
  * marcado por engano. Cena da Central e textos na tela continuam como estavam.
  */
-export function limparMesa(s: StreamingState): StreamingState {
+export function limparMesa(s: StreamingState, encerradoEm?: number): StreamingState {
+  if (encerradoEm !== undefined) {
+    s.history.unshift({
+      label: s.label || 'Jogo',
+      a: s.a.name,
+      b: s.b.name,
+      sa: s.a.score,
+      sb: s.b.score,
+      at: encerradoEm,
+      events: s.events.filter(ev => !ev.fxPending),
+    })
+  }
   s.tournament = null
   s.a = timeADefinir('a')
   s.b = timeADefinir('b')
@@ -727,7 +738,7 @@ export function limparMesa(s: StreamingState): StreamingState {
   return s
 }
 
-/** A mesa está sem jogo (times "A definir")? */
-export function mesaSemJogo(s: Pick<StreamingState, 'a' | 'b' | 'tournament'>): boolean {
-  return !s.tournament && s.a.id === '' && s.b.id === ''
+/** A mesa tem os dois times selecionados? */
+export function mesaTemTimes(s: Pick<StreamingState, 'a' | 'b'>): boolean {
+  return Boolean(s.a.id && s.b.id)
 }
