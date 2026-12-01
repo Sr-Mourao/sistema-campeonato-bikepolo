@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import './Footer.css'
 import { usePatrocinadores } from '../hooks/usePatrocinadores'
 import type { Patrocinador } from '../hooks/usePatrocinadores'
-import { whatsappUrl } from '../site.config'
 import { blocoRodape, colunasRodape } from './patrocinadorTamanho'
 
 function imgFallback(e: React.SyntheticEvent<HTMLImageElement>) {
