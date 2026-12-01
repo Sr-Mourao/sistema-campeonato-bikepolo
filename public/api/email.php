@@ -13,43 +13,76 @@ $GLOBALS['EMAIL_COR'] = [
     'white'             => '#ffffff',
 ];
 
-function sendEmail(string $to, string $subject, string $html): bool {
-    if (RESEND_API_KEY === 're_COLOQUE_SUA_CHAVE_AQUI') {
-        error_log("[EMAIL DEV] Para: $to | Assunto: $subject");
+function resendApiKey(): string {
+    $chave = trim((string)getenv('RESEND_API_KEY'));
+    if ($chave === '' && defined('RESEND_API_KEY')) $chave = trim(RESEND_API_KEY);
+    return $chave === 're_COLOQUE_SUA_CHAVE_AQUI' ? '' : $chave;
+}
+
+function sendEmail(string $to, string $subject, string $html, ?string $remetente = null): bool {
+    $chave = resendApiKey();
+    if ($chave === '') {
+        // Outros fluxos do site permitem simular o envio no ambiente local.
+        error_log('[email] envio_simulado motivo=RESEND_API_KEY_ausente');
         return true;
     }
 
+    $from = $remetente ?? EMAIL_FROM;
+    $canal = $remetente === null ? 'site' : 'remetente_especifico';
+    if (!function_exists('curl_init')) {
+        error_log("[email] provedor=resend canal={$canal} falha=extensao_curl_ausente");
+        return false;
+    }
+
     $payload = json_encode([
-        'from'    => EMAIL_FROM_NAME . ' <' . EMAIL_FROM . '>',
+        'from'    => EMAIL_FROM_NAME . ' <' . $from . '>',
         'to'      => [$to],
         'subject' => $subject,
         'html'    => $html,
     ], JSON_UNESCAPED_UNICODE);
+    if ($payload === false) {
+        error_log("[email] provedor=resend canal={$canal} falha=codificacao_json");
+        return false;
+    }
 
     $ch = curl_init('https://api.resend.com/emails');
+    if ($ch === false) {
+        error_log("[email] provedor=resend canal={$canal} falha=inicializacao_curl");
+        return false;
+    }
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
         CURLOPT_POSTFIELDS     => $payload,
         CURLOPT_HTTPHEADER     => [
             'Content-Type: application/json',
-            'Authorization: Bearer ' . RESEND_API_KEY,
+            'Authorization: Bearer ' . $chave,
         ],
         CURLOPT_TIMEOUT        => 10,
     ]);
 
     $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlErr  = curl_error($ch);
-    curl_close($ch);
-
-    if ($curlErr) {
-        error_log("[EMAIL ERRO] cURL: $curlErr | Para: $to");
+    $httpCode = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $curlCode = curl_errno($ch);
+    if ($response === false || $curlCode !== 0) {
+        error_log("[email] provedor=resend canal={$canal} falha=transporte curl_errno={$curlCode}");
         return false;
     }
 
-    if ($httpCode >= 400) {
-        error_log("[EMAIL ERRO] HTTP {$httpCode} | Para: $to | Assunto: $subject | Resposta: $response");
+    if ($httpCode < 200 || $httpCode >= 300) {
+        $erro = json_decode($response, true);
+        $nome = $erro['name'] ?? null;
+        $motivo = match (true) {
+            $nome === 'invalid_api_key' || $httpCode === 401 => 'chave_invalida',
+            $nome === 'restricted_api_key' => 'chave_sem_permissao_de_envio',
+            $nome === 'invalid_from_address' => 'remetente_invalido',
+            $httpCode === 403 => 'envio_proibido_verifique_chave_e_dominio_do_remetente',
+            $httpCode === 429 => 'limite_do_provedor',
+            $httpCode === 422 || $httpCode === 400 => 'dados_rejeitados',
+            $httpCode >= 500 => 'erro_do_provedor',
+            default => 'resposta_http_inesperada',
+        };
+        error_log("[email] provedor=resend canal={$canal} falha={$motivo} http={$httpCode}");
         return false;
     }
 
@@ -95,6 +128,16 @@ function sendLojaOrderConfirmedEmail(string $email, string $nome, string $codigo
 
 function sendWalletMagicLinkEmail(string $email, string $nome, string $token): bool {
     return sendEmail($email, 'Acesse sua carteira — Pior Campeonato de Bici Polo — Curitiba 2026', walletMagicLinkTemplate($nome, $token));
+}
+
+function sendBolaoMagicLinkEmail(string $email, string $token): bool {
+    if (resendApiKey() === '') {
+        error_log('[bolao] provedor=resend falha=RESEND_API_KEY_ausente_ou_placeholder remetente=notifications@bikepolo.com.br');
+        return false;
+    }
+    $url = htmlspecialchars(rtrim(APP_URL, '/') . '/torneio/palpites#token=' . rawurlencode($token), ENT_QUOTES, 'UTF-8');
+    $html = emailWrapper("<h1>Entre no bolão</h1><p><a style=\"color:#fff\" href=\"{$url}\">Acessar meus palpites</a></p><p>O link vale por 15 minutos e pode ser usado uma vez.</p>");
+    return sendEmail($email, 'Seu link de acesso ao bolão', $html, 'notifications@bikepolo.com.br');
 }
 
 // ── Templates ─────────────────────────────────────────────

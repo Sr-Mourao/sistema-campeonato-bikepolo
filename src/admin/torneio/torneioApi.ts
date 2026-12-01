@@ -29,6 +29,7 @@ export function getErrorMessage(error: unknown, fallback = 'Ocorreu um erro ines
 }
 
 export interface Torneio {
+  bolao_ativo: number
   id: number
   nome: string
   categoria: string
@@ -192,6 +193,8 @@ export const torneioApi = {
   detalhe: (id: number) => adminGet<TorneioDetalhe>(`${API}/torneio.php?id=${id}`),
   criarPreset: (categoria: string) => adminPost<{ id: number }>(`${API}/torneio.php`, { action: 'criar_preset', categoria }),
   zerarResultados: (torneio_id: number) => adminPost<{ ok: true }>(`${API}/torneio.php`, { action: 'zerar_resultados', torneio_id }),
+  configurarBolao: (torneio_id: number, ativo: boolean) =>
+    adminPostStrict<{ ok: true }>(`${API}/torneio.php`, { action: 'configurar_bolao', torneio_id, ativo }),
   salvarCriterios: (torneio_id: number, criterios: string[]) => adminPost<{ ok: true }>(`${API}/torneio.php`, { action: 'salvar_criterios', torneio_id, criterios }),
   fecharClassificacao: (torneio_id: number) => adminPost<{ ok: true; classificacao: StandingRow[] }>(`${API}/torneio.php`, { action: 'fechar_classificacao', torneio_id }),
   gerarRepescagem: (torneio_id: number) => adminPost<{ ok: true }>(`${API}/torneio.php`, { action: 'gerar_repescagem', torneio_id }),

@@ -439,6 +439,7 @@ function initSchema(PDO $pdo): void {
             pontos_empate REAL NOT NULL DEFAULT 1,
             pontos_derrota REAL NOT NULL DEFAULT 0,
             permite_empate_classificatoria INTEGER NOT NULL DEFAULT 1,
+            bolao_ativo INTEGER NOT NULL DEFAULT 0,
             origem_torneio_id INTEGER REFERENCES torneios(id),
             criado_por TEXT,
             criado_em TEXT DEFAULT (datetime('now')),
@@ -505,6 +506,52 @@ function initSchema(PDO $pdo): void {
             atualizado_em TEXT DEFAULT (datetime('now')),
             UNIQUE(torneio_id, codigo)
         );
+
+        CREATE TABLE IF NOT EXISTS bolao_participantes (
+            id INTEGER PRIMARY KEY,
+            email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+            apelido TEXT NOT NULL COLLATE NOCASE UNIQUE
+        );
+
+        CREATE TABLE IF NOT EXISTS bolao_acessos (
+            token_hash TEXT PRIMARY KEY,
+            email TEXT NOT NULL COLLATE NOCASE,
+            tipo TEXT NOT NULL CHECK(tipo IN ('link', 'sessao', 'limite')),
+            criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+            expira_em TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_bolao_acessos_email ON bolao_acessos(email, tipo, criado_em);
+
+        CREATE TABLE IF NOT EXISTS bolao_palpites (
+            jogo_id INTEGER NOT NULL REFERENCES torneio_jogos(id) ON DELETE CASCADE,
+            participante_id INTEGER NOT NULL REFERENCES bolao_participantes(id),
+            time_a_id INTEGER NOT NULL,
+            time_b_id INTEGER NOT NULL,
+            resultado TEXT NOT NULL CHECK(resultado IN ('a', 'b', 'empate')),
+            placar_a INTEGER,
+            placar_b INTEGER,
+            valido INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY (jogo_id, participante_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS bolao_jogos_iniciados (
+            jogo_id INTEGER PRIMARY KEY REFERENCES torneio_jogos(id) ON DELETE CASCADE
+        );
+
+        CREATE TRIGGER IF NOT EXISTS bolao_invalidar_palpite
+        AFTER UPDATE OF time_a_id, time_b_id, is_bye ON torneio_jogos
+        WHEN OLD.time_a_id IS NOT NEW.time_a_id OR OLD.time_b_id IS NOT NEW.time_b_id
+             OR OLD.is_bye IS NOT NEW.is_bye
+        BEGIN
+            UPDATE bolao_palpites SET valido = 0 WHERE jogo_id = NEW.id AND valido = 1;
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS bolao_bloquear_jogo
+        AFTER UPDATE OF status, horario_inicio_real ON torneio_jogos
+        WHEN NEW.status IN ('em_andamento', 'encerrado') OR NEW.horario_inicio_real IS NOT NULL
+        BEGIN
+            INSERT OR IGNORE INTO bolao_jogos_iniciados(jogo_id) VALUES (NEW.id);
+        END;
 
         CREATE TABLE IF NOT EXISTS torneio_eventos_gol (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -634,6 +681,7 @@ function initSchema(PDO $pdo): void {
 
     foreach ([
         "ALTER TABLE torneios ADD COLUMN formato TEXT",
+        "ALTER TABLE torneios ADD COLUMN bolao_ativo INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE pagamentos ADD COLUMN tipo TEXT DEFAULT 'inscricao'",
         "ALTER TABLE pagamentos ADD COLUMN itens_json TEXT",
         "ALTER TABLE pagamentos ADD COLUMN checkout_token TEXT",

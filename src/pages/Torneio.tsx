@@ -79,6 +79,7 @@ export default function Torneio() {
               {n.label}
             </button>
           ))}
+          {resumo?.torneio.bolao_ativo && <a className="trp-tab" href="/torneio/palpites">Palpites</a>}
         </nav>
 
         {resumo && aba === 'visao-geral' && <VisaoGeral resumo={resumo} onIrPara={setAba} onAbrirTime={setTimeAberto} />}

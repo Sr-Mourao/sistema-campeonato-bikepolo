@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { torneioApi, criterioLabel, criterioDirecao, TODOS_CRITERIOS, type TorneioDetalhe } from './torneioApi'
+import { torneioApi, getErrorMessage, criterioLabel, criterioDirecao, TODOS_CRITERIOS, type TorneioDetalhe } from './torneioApi'
 import { formatoDe } from '../../services/formatoTorneio'
 
 interface Props {
@@ -19,9 +19,41 @@ export default function Configuracoes({ torneio, onChange }: Props) {
         </dl>
       </div>
 
+      <BolaoConfig key={torneio.id} torneio={torneio} onChange={onChange} />
       <CriteriosEditor torneio={torneio} onChange={onChange} />
       <ZonaDePerigo torneio={torneio} onChange={onChange} />
     </div>
+  )
+}
+
+function BolaoConfig({ torneio, onChange }: Props) {
+  const [ativo, setAtivo] = useState(Boolean(torneio.bolao_ativo))
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState('')
+
+  async function alternar() {
+    setSalvando(true)
+    setErro('')
+    try {
+      await torneioApi.configurarBolao(torneio.id, !ativo)
+      setAtivo(!ativo)
+      onChange()
+    } catch (error) {
+      setErro(getErrorMessage(error))
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <section className="adm-card" style={{ marginBottom: 16 }}>
+      <h3>Bolão ao vivo</h3>
+      <p className="trn-fp-hint">{ativo ? 'A página de palpites está disponível para o público.' : 'O bolão está desativado neste torneio.'}</p>
+      <button className="adm-btn" type="button" onClick={alternar} disabled={salvando}>
+        {salvando ? 'Salvando…' : ativo ? 'Desativar bolão' : 'Ativar bolão'}
+      </button>
+      {erro && <p role="alert">{erro}</p>}
+    </section>
   )
 }
 

@@ -6,6 +6,7 @@ interface Props { torneioId: number; onChange: () => void }
 
 const ACAO_LABEL: Record<string, string> = {
   criar_torneio: 'Torneio criado', zerar_resultados: 'Resultados do torneio zerados',
+  configurar_bolao: 'Disponibilidade do bolão alterada',
   salvar_criterios: 'Critérios de classificação alterados',
   confirmar_rodada: 'Rodada confirmada', confirmar_equalizacao: 'Equalização confirmada',
   fechar_classificacao: 'Classificação fechada', gerar_repescagem: 'Repescagem gerada',

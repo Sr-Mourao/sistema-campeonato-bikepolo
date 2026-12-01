@@ -81,6 +81,19 @@ if ($method === 'POST') {
             respond(['ok' => true]);
         }
 
+        if ($action === 'configurar_bolao') {
+            $torneio = torneioOu404($db, $body['torneio_id'] ?? 0);
+            $ativo = $body['ativo'] ?? null;
+            if (!is_bool($ativo) || $torneio['sandbox']) respondError('Configuração do bolão inválida.', 422);
+            torneioTx($db, function (PDO $db) use ($torneio, $ativo, $usuario) {
+                $id = (int)$torneio['id'];
+                $anterior = (bool)getTorneio($db, $id)['bolao_ativo'];
+                $db->prepare('UPDATE torneios SET bolao_ativo = ? WHERE id = ?')->execute([(int)$ativo, $id]);
+                torneioAuditoria($db, $id, $usuario, 'configurar_bolao', 'torneios', $id, ['ativo' => $anterior], ['ativo' => $ativo], null);
+            });
+            respond(['ok' => true]);
+        }
+
         if ($action === 'salvar_criterios') {
             $torneio = torneioOu404($db, $body['torneio_id'] ?? 0);
             $anterior = getCriterios($db, (int)$torneio['id']);

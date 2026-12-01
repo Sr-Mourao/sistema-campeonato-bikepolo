@@ -136,7 +136,7 @@ try {
         respond([
             'torneio' => [
                 'id' => $torneio['id'], 'nome' => $torneio['nome'], 'categoria' => $torneio['categoria'], 'formato' => formatoDoTorneio($torneio),
-                'estado' => $torneio['estado'], 'classificados_diretos' => (int)$torneio['classificados_diretos'],
+                'estado' => $torneio['estado'], 'bolao_ativo' => (bool)$torneio['bolao_ativo'], 'classificados_diretos' => (int)$torneio['classificados_diretos'],
                 'vagas_repescagem' => (int)$torneio['vagas_repescagem'],
                 'rodadas_swiss' => (int)$torneio['rodadas_swiss'],
                 'pontos_vitoria' => (float)$torneio['pontos_vitoria'],

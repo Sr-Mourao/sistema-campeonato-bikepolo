@@ -7,6 +7,7 @@ export interface FasePublica { tipo: string; rodada: number | null; rotulo: stri
 export interface TorneioResumo {
   torneio: {
     id: number; nome: string; categoria: string; formato: FormatoChave; formato_info?: FormatoInfo; estado: string
+    bolao_ativo?: boolean
     classificados_diretos: number; vagas_repescagem: number; rodadas_swiss: number
     pontos_vitoria: number; pontos_empate: number; pontos_derrota: number
   }

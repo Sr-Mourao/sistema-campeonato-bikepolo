@@ -81,7 +81,8 @@ define('SESSION_DURATION', 30 * 24 * 3600);
 //
 // A área do atleta usa código gerado pelo admin. A carteira continua dependendo
 // do envio de magic link por e-mail.
-define('RESEND_API_KEY', 're_COLOQUE_SUA_CHAVE_AQUI');
+define('RESEND_API_KEY', getenv('RESEND_API_KEY') ?: 're_COLOQUE_SUA_CHAVE_AQUI');
+// Autorize notifications@bikepolo.com.br no Resend para os links do bolão.
 
 // Remetente. O domínio precisa estar verificado no Resend.
 define('EMAIL_FROM', 'noreply@exemplo.com.br');

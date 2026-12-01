@@ -1,0 +1,80 @@
+.bolao {
+  font-family: system-ui, sans-serif;
+  font-size: .95rem;
+}
+
+.bolao h1, .bolao h2, .bolao h3 {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+}
+
+.bolao h2 { margin: 0 0 .65rem; font-size: 1.75rem; }
+.bolao h3 { margin: 0 0 .65rem; font-size: 1.35rem; }
+.bolao p { overflow-wrap: anywhere; }
+.bolao-voltar { display: inline-block; margin-bottom: 1rem; color: inherit; }
+.bolao-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .9rem; }
+
+.bolao-card {
+  padding: 1rem;
+  border: 1px solid rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 6%);
+  border-radius: .75rem;
+  min-width: 0;
+}
+
+.bolao-acesso, .bolao-perfil { margin-bottom: 1rem; }
+.bolao-acesso { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+.bolao-acesso form { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+.bolao-acesso p { margin: 0; }
+.bolao-acesso p[role] { flex-basis: 100%; }
+
+.bolao label { display: grid; gap: .35rem; font-size: .85rem; min-width: 0; }
+
+.bolao label + select { margin-top: .35rem; }
+
+.bolao input, .bolao select {
+  min-width: 0;
+  width: 100%;
+  min-height: 2.5rem;
+  font: inherit;
+  padding: .45rem .65rem;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: .4rem;
+  color: inherit;
+  background: var(--pal-purple-d65);
+  color-scheme: dark;
+}
+
+.bolao-placar-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  border: 0;
+  padding: .35rem 0 0;
+  margin: .75rem 0;
+}
+
+.bolao-placar-form legend { padding: 0; font-size: .85rem; }
+
+.bolao-acao {
+  min-height: 2.5rem;
+  padding: .5rem .85rem;
+  border: 0;
+  border-radius: .45rem;
+  background: var(--pal-orange);
+  color: var(--pal-yellow-10);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bolao-acao:disabled { opacity: .65; cursor: wait; }
+.bolao :focus-visible { outline: 2px solid var(--pal-white); outline-offset: 3px; }
+.bolao-fase { margin: 0 0 .35rem; font-size: .8rem; opacity: .85; }
+.bolao-acao + .bolao-fase { margin-top: .55rem; }
+.bolao-acertos { margin: 0; }
+.bolao-acertos dt { font-weight: 700; }
+.bolao-acertos dd { margin: .2rem 0 .7rem; overflow-wrap: anywhere; }
+.bolao-placar { display: inline-block; padding: .15rem .4rem; background: rgb(255 255 255 / 12%); border-radius: .3rem; }
+.bolao-partidas { list-style: none; padding: 0; margin: 0; }
+.bolao-partidas li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem .65rem; padding: .45rem 0; border-top: 1px solid rgb(255 255 255 / 14%); }
+.bolao-minha-linha { background: rgb(255 255 255 / 12%); }

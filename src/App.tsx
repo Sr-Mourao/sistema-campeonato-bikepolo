@@ -18,6 +18,7 @@ const AdminApp = lazy(() => import('./admin/AdminApp'))
 const Lojinha  = lazy(() => import('./pages/Lojinha'))
 const Equipes  = lazy(() => import('./pages/Equipes'))
 const Torneio  = lazy(() => import('./pages/Torneio'))
+const Bolao = lazy(() => import('./pages/Bolao'))
 const Resultados = lazy(() => import('./pages/Resultados'))
 const TorneioPlacar = lazy(() => import('./pages/TorneioPlacar'))
 const TorneioOverlayPlacar = lazy(() => import('./pages/TorneioOverlayPlacar'))
@@ -183,6 +184,9 @@ export default function App() {
         {scoped('misto', <Torneio />)}
       </Suspense>
     )
+  }
+  if (path === '/torneio/palpites' || path === '/torneio/palpites/') {
+    return <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--pal-purple-d45)' }} />}>{scoped('misto', <Bolao />)}</Suspense>
   }
   if (path === '/torneio/resultados' || path === '/torneio/resultados/') {
     return <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--pal-purple-d35)' }} />}><Resultados /></Suspense>
