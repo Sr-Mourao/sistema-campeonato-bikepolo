@@ -356,8 +356,13 @@
   100% { transform: translateX(-50%); }
 }
 
+/* Altura base × --logo-escala (formato da logo ou tamanho escolhido no admin; ver
+   patrocinadorTamanho.ts): quadradas crescem, muito largas encolhem, com teto pela faixa. */
 .red-zone-logo {
-  height: clamp(24px, 5vw, 32px);
+  --logo-base: clamp(22px, 4.4vw, 28px);
+  height: calc(var(--logo-base) * var(--logo-escala, 1));
+  max-height: 46px;
+  max-width: 42vw;
   width: auto;
   object-fit: contain;
   filter: brightness(0) invert(1);
@@ -459,7 +464,7 @@
   .red-zone-label,
   .red-zone-sep { display: block; }
 
-  .red-zone-logo { height: clamp(80px, 2vw, 80px); }
+  .red-zone-logo { --logo-base: clamp(44px, 4.4vw, 60px); max-height: clamp(70px, 9.5dvh, 92px); max-width: 300px; }
 
   .cta-btn {
     border-width: 2px;

@@ -303,7 +303,9 @@ function initSchema(PDO $pdo): void {
             imagem_versao INTEGER NOT NULL DEFAULT 0,
             miniatura BLOB,
             miniatura_mime TEXT,
-            miniatura_versao INTEGER NOT NULL DEFAULT 0
+            miniatura_versao INTEGER NOT NULL DEFAULT 0,
+            escala TEXT NOT NULL DEFAULT 'auto',
+            escala_rodape TEXT NOT NULL DEFAULT 'auto'
         );
 
         -- Streaming (mesa ↔ overlays): estado ao vivo e catálogo de times.
@@ -673,6 +675,8 @@ function initSchema(PDO $pdo): void {
         "ALTER TABLE patrocinadores ADD COLUMN miniatura BLOB",
         "ALTER TABLE patrocinadores ADD COLUMN miniatura_mime TEXT",
         "ALTER TABLE patrocinadores ADD COLUMN miniatura_versao INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE patrocinadores ADD COLUMN escala TEXT NOT NULL DEFAULT 'auto'",
+        "ALTER TABLE patrocinadores ADD COLUMN escala_rodape TEXT NOT NULL DEFAULT 'auto'",
     ] as $migration) {
         try { $pdo->exec($migration); } catch (\PDOException $e) {}
     }

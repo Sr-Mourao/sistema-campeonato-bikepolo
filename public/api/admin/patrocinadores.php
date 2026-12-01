@@ -31,6 +31,11 @@ $nome = is_string($body['nome'] ?? null) ? trim($body['nome']) : '';
 $url = is_string($body['url'] ?? null) ? trim($body['url']) : '';
 $ordem = filter_var($body['ordem'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 9999]]);
 $oculto = (int) (($body['oculto'] ?? '') === '1');
+$escala = $body['escala'] ?? 'auto';
+$escalaRodape = $body['escala_rodape'] ?? 'auto';
+if (!in_array($escala, ESCALAS_PATROCINADOR, true) || !in_array($escalaRodape, ESCALAS_PATROCINADOR, true)) {
+    respondError('Tamanho da logo inválido');
+}
 
 if (!preg_match('/^.{1,120}$/uD', $nome)) respondError('Informe um nome com até 120 caracteres');
 if ($url !== '' && (strlen($url) > 2048 || !filter_var($url, FILTER_VALIDATE_URL)
@@ -65,8 +70,8 @@ $removerMiniatura = ($body['remover_miniatura'] ?? '') === '1';
 if ($removerMiniatura && $uploads['miniatura']) respondError('Escolha entre remover ou substituir a miniatura');
 if (!$id && !$uploads['imagem']) respondError('Selecione a imagem principal do patrocinador');
 
-$campos = ['nome' => $nome, 'url' => $url, 'ordem' => $ordem, 'oculto' => $oculto];
-$atribuicoes = ['nome = :nome', 'url = :url', 'ordem = :ordem', 'oculto = :oculto'];
+$campos = ['nome' => $nome, 'url' => $url, 'ordem' => $ordem, 'oculto' => $oculto, 'escala' => $escala, 'escala_rodape' => $escalaRodape];
+$atribuicoes = ['nome = :nome', 'url = :url', 'ordem = :ordem', 'oculto = :oculto', 'escala = :escala', 'escala_rodape = :escala_rodape'];
 foreach ($uploads as $campo => $upload) {
     if (!$upload) continue;
     $atribuicoes[] = "$campo = :$campo";
@@ -85,8 +90,8 @@ if ($id) {
     $stmt->bindValue(':id', $id, PDO::PARAM_INT);
 } else {
     $stmt = $db->prepare(
-        'INSERT INTO patrocinadores (nome, url, ordem, oculto, slug, imagem, imagem_mime, imagem_versao, miniatura, miniatura_mime, miniatura_versao)
-         VALUES (:nome, :url, :ordem, :oculto, :slug, :imagem, :imagem_mime, 1, :miniatura, :miniatura_mime, :miniatura_versao)'
+        'INSERT INTO patrocinadores (nome, url, ordem, oculto, escala, escala_rodape, slug, imagem, imagem_mime, imagem_versao, miniatura, miniatura_mime, miniatura_versao)
+         VALUES (:nome, :url, :ordem, :oculto, :escala, :escala_rodape, :slug, :imagem, :imagem_mime, 1, :miniatura, :miniatura_mime, :miniatura_versao)'
     );
     $stmt->bindValue(':slug', 'patrocinador-' . bin2hex(random_bytes(12)));
     $stmt->bindValue(':miniatura_versao', $uploads['miniatura'] ? 1 : 0, PDO::PARAM_INT);
