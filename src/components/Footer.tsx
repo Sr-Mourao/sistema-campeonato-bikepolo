@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import './Footer.css'
 import { usePatrocinadores } from '../hooks/usePatrocinadores'
 import type { Patrocinador } from '../hooks/usePatrocinadores'
-import { whatsappUrl } from '../site.config'
 
 function imgFallback(e: React.SyntheticEvent<HTMLImageElement>) {
   ;(e.currentTarget as HTMLImageElement).style.visibility = 'hidden'
@@ -156,7 +155,7 @@ export default function Footer() {
         <p className="footer-support-text">
           Teve algum problema com a inscrição ou com a área da pessoa atleta?
           {' '}Fale com o suporte técnico no
-          {' '}<a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="footer-support-link">WhatsApp</a>.
+          {' '}<a href="https://wa.me/554197236066" target="_blank" rel="noopener noreferrer" className="footer-support-link">WhatsApp</a>.
         </p>
       </div>
 
