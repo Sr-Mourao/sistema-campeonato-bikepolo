@@ -68,14 +68,29 @@
   color: rgba(255, 255, 255, 0.35);
 }
 
+/* Mosaico em colunas iguais (1 bloco grande ou 2 baixos empilhados — ver colunasRodape),
+   com quebra de linha centralizada: a última linha não deixa logo sozinha num canto. */
 .footer-patron-mosaic {
+  --cols: 3;
+  --row: 72px;
+  --gap: 10px;
   width: 100%;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  grid-auto-rows: 72px;
-  grid-auto-flow: dense;
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--gap);
 }
+.patron-col {
+  flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
+  min-width: 0;
+  height: calc(2 * var(--row) + var(--gap));
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.patron-col > .patron-tile { flex: 1 1 0; min-height: 0; }
+.patron-col--single { height: var(--row); }
 
 .patron-tile {
   position: relative;
@@ -160,6 +175,7 @@
 
 .patron-tile--large .patron-tile-logo { max-width: 84%; max-height: 84%; }
 .patron-tile--small .patron-tile-logo { max-width: 96%; max-height: 92%; }
+.patron-tile--compact .patron-tile-logo { max-width: 66%; max-height: 66%; }
 
 .footer-support {
   width: 100%;
@@ -224,25 +240,12 @@
   .footer-logo { height: 62px; }
   .footer-support-text { font-size: 14px; }
 
-  .footer-patron-mosaic {
-    grid-template-columns: repeat(6, 1fr);
-    grid-auto-rows: 80px;
-    gap: 12px;
-  }
+  .footer-patron-mosaic { --cols: 3; --row: 80px; --gap: 12px; }
   .patron-tile { border-radius: 16px; padding: 12px 14px; }
 }
 
 @media (max-width: 639px) {
-  .footer-patron-mosaic {
-    grid-template-columns: repeat(4, 1fr);
-    grid-auto-rows: 64px;
-    gap: 8px;
-    /* No mobile, com tiles ordenadas (grandes primeiro), não precisamos
-       de dense — ele era o responsável por “empurrar” algumas tiles para
-       fora da altura visível do grid em casos de buracos. */
-    grid-auto-flow: row;
-    overflow: visible;
-  }
+  .footer-patron-mosaic { --cols: 2; --row: 64px; --gap: 8px; overflow: visible; }
   .patron-tile {
     min-width: 0;
     min-height: 0;
@@ -253,9 +256,5 @@
 }
 
 @media (min-width: 1024px) {
-  .footer-patron-mosaic {
-    grid-template-columns: repeat(8, 1fr);
-    grid-auto-rows: 88px;
-    gap: 14px;
-  }
+  .footer-patron-mosaic { --cols: 4; --row: 88px; --gap: 14px; }
 }

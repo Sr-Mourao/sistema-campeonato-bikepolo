@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import type { EscalaLogo } from '../components/patrocinadorTamanho'
 
 export interface Patrocinador {
   nome: string
@@ -6,6 +7,8 @@ export interface Patrocinador {
   logo?: string | null
   logoOriginal?: string | null
   url: string
+  escala?: EscalaLogo
+  escalaRodape?: EscalaLogo
 }
 
 export function usePatrocinadores(): Patrocinador[] {

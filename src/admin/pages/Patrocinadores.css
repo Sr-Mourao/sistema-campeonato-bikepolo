@@ -1,0 +1,43 @@
+/* Escolha do tamanho da logo na faixa de apoiadores + prévia (mesma regra da Home). */
+.adm-escala { border: 0; padding: 0; margin: 0; }
+.adm-escala legend { font-weight: 600; margin-bottom: 6px; }
+.adm-escala-opcoes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.adm-escala-opcoes label {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 6px 12px; border: 1px solid rgba(127,127,127,0.45); border-radius: 999px; font-size: 0.9rem;
+}
+.adm-escala-opcoes label.is-ativa { border-color: #c8102e; background: rgba(200,16,46,0.12); font-weight: 600; }
+.adm-escala-opcoes input { accent-color: #c8102e; margin: 0; }
+.adm-faixa {
+  margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 18px;
+  min-height: 84px; padding: 10px 14px; border-radius: 8px; overflow: hidden;
+  background: linear-gradient(148deg, #e73697 0%, #691358 100%);
+}
+.adm-faixa-logo {
+  --logo-base: 34px;
+  height: calc(var(--logo-base) * var(--logo-escala, 1));
+  max-height: 60px; max-width: 34%; width: auto; object-fit: contain;
+  filter: brightness(0) invert(1); opacity: 0.55; flex-shrink: 1; min-width: 0;
+}
+.adm-faixa-atual { display: inline-flex; padding: 4px; border-radius: 6px; outline: 2px dashed rgba(255,255,255,0.7); flex-shrink: 0; }
+.adm-faixa-atual .adm-faixa-logo { opacity: 1; max-width: 160px; }
+.adm-faixa-vazia { color: rgba(255,255,255,0.8); font-size: 0.85rem; }
+
+.adm-previa-rotulo { display: block; margin-top: 12px; font-size: 0.8rem; opacity: 0.75; }
+.adm-previa-rotulo + .adm-faixa { margin-top: 4px; }
+.adm-escala + .adm-escala { margin-top: 18px; }
+.adm-escala small + .adm-rodape { margin-top: 10px; }
+.adm-rodape { margin-top: 4px; padding: 12px; border-radius: 8px; background: #1d0b24; }
+.adm-rodape small { display: block; margin-top: 6px; color: rgba(255,255,255,0.7); }
+.adm-rodape-grade { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 44px; gap: 6px; }
+.adm-rodape-bloco {
+  grid-column: span 2; display: flex; align-items: center; justify-content: center; padding: 6px 8px;
+  border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.11);
+  color: rgba(255,255,255,0.7); font-size: 0.8rem; overflow: hidden;
+}
+.adm-rodape-bloco img { width: 100%; height: 100%; object-fit: contain; max-width: 96%; max-height: 92%; }
+.adm-rodape-bloco--grande { grid-row: span 2; outline: 2px dashed rgba(255,255,255,0.5); }
+.adm-rodape-bloco--grande img { max-width: 84%; max-height: 84%; }
+.adm-rodape-bloco--normal, .adm-rodape-bloco--pequeno { outline: 2px dashed rgba(255,255,255,0.5); }
+.adm-rodape-bloco--pequeno img { max-width: 66%; max-height: 66%; }
+.adm-rodape-bloco--vizinho { opacity: 0.5; }

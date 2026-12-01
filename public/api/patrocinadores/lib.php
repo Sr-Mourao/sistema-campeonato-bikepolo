@@ -23,10 +23,18 @@ function importarPatrocinadores(PDO $db): void {
     }
 }
 
+// Tamanho da logo na Home, escolhido separadamente para a faixa "Apoiadores" (escala) e para o
+// mosaico do rodapé (escala_rodape). Ver src/components/patrocinadorTamanho.ts.
+const ESCALAS_PATROCINADOR = ['auto', 'pequena', 'normal', 'grande'];
+
+function escalaPatrocinador(mixed $valor): string {
+    return in_array($valor, ESCALAS_PATROCINADOR, true) ? $valor : 'auto';
+}
+
 function listarPatrocinadores(PDO $db, bool $admin = false): array {
     $filtro = $admin ? '' : ' WHERE oculto = 0';
     $rows = $db->query(
-        'SELECT id, slug, nome, url, logo, logo_original, oculto, ordem, imagem_versao, miniatura_versao, miniatura IS NOT NULL AS tem_miniatura
+        'SELECT id, slug, nome, url, logo, logo_original, oculto, ordem, imagem_versao, miniatura_versao, escala, escala_rodape, miniatura IS NOT NULL AS tem_miniatura
          FROM patrocinadores' . $filtro . ' ORDER BY ordem, id'
     )->fetchAll();
 
@@ -42,6 +50,8 @@ function listarPatrocinadores(PDO $db, bool $admin = false): array {
             'url' => $p['url'],
             'logo' => $miniatura ?? $imagem,
             'logoOriginal' => $imagem,
+            'escala' => escalaPatrocinador($p['escala'] ?? null),
+            'escalaRodape' => escalaPatrocinador($p['escala_rodape'] ?? null),
         ];
         return $admin ? $publico + [
             'id' => (int) $p['id'],
