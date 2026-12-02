@@ -68,8 +68,8 @@
   background-position: center; background-size: cover; background-repeat: no-repeat;
   transition: transform 400ms ease;
 }
-.eq-picker-panel--orange .eq-picker-photo { background-image: url('/imgs/hero/13.jpg'); }
-.eq-picker-panel--green  .eq-picker-photo { background-image: url('/imgs/hero/20.jpg'); }
+.eq-picker-panel--orange .eq-picker-photo { background-image: url('/imgs/hero/pior-09.jpg'); }
+.eq-picker-panel--green  .eq-picker-photo { background-image: url('/imgs/hero/pior-05.jpg'); }
 .eq-picker-panel:hover .eq-picker-photo { transform: scale(1.05); }
 .eq-picker-photo::after {
   content: ''; position: absolute; inset: 0;
