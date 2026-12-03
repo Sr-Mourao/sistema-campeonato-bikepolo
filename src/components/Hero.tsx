@@ -6,18 +6,26 @@ import LogoFaixa from './LogoFaixa'
 import { hrefOculto } from './siteNav'
 
 const HERO_IMGS = [
-  '/imgs/hero/09.jpg',
-  '/imgs/hero/13.jpg',
-  '/imgs/hero/20.jpg',
-  '/imgs/hero/25.jpg',
-  '/imgs/hero/39.jpg',
-  '/imgs/hero/DSC_2729.JPG',
-  '/imgs/hero/DSC_2730.JPG',
-  '/imgs/hero/DSC_2891.JPG',
-  '/imgs/hero/DSC_2536.JPG',
-  '/imgs/hero/DSC_0000_07_2737.JPG',
-  '/imgs/hero/DSC_0000_05_2779.JPG',
-  '/imgs/hero/DSC_0000_03_3229.JPG',
+  '/imgs/hero/pior-01.jpg',
+  '/imgs/hero/pior-02.jpg',
+  '/imgs/hero/pior-03.jpg',
+  '/imgs/hero/pior-04.jpg',
+  '/imgs/hero/pior-05.jpg',
+  '/imgs/hero/pior-06.jpg',
+  '/imgs/hero/pior-07.jpg',
+  '/imgs/hero/pior-08.jpg',
+  '/imgs/hero/pior-09.jpg',
+  '/imgs/hero/pior-10.jpg',
+  '/imgs/hero/pior-11.jpg',
+  '/imgs/hero/pior-12.jpg',
+  '/imgs/hero/pior-13.jpg',
+  '/imgs/hero/pior-14.jpg',
+  '/imgs/hero/pior-15.jpg',
+  '/imgs/hero/pior-16.jpg',
+  '/imgs/hero/pior-17.jpg',
+  '/imgs/hero/pior-18.jpg',
+  '/imgs/hero/pior-19.jpg',
+  '/imgs/hero/pior-20.jpg',
 ]
 
 function pickRandom(exclude?: string) {

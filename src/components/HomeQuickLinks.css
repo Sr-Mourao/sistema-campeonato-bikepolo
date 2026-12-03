@@ -5,7 +5,7 @@
 .home-primary-grid .home-link-description{max-width:37ch;font-size:clamp(15px,2.5vw,18px)}
 .home-link-card--tournament{border-color:color-mix(in srgb, var(--pal-orange) 48%, transparent)}
 .home-link-card--results{border-color:color-mix(in srgb, var(--pal-magenta-l65) 72%, transparent);box-shadow:0 20px 55px color-mix(in srgb, var(--pal-magenta-d10) 28%, transparent)}
-.home-link-card--results::before{background-image:url('/imgs/hero/20.jpg')}
+.home-link-card--results::before{background-image:url('/imgs/hero/pior-05.jpg')}
 .home-link-card--results::after{background:linear-gradient(180deg,color-mix(in srgb, var(--pal-magenta-d10) 2%, transparent),color-mix(in srgb, var(--pal-magenta-d10) 90%, transparent)),linear-gradient(120deg,color-mix(in srgb, var(--pal-magenta-l65) 58%, transparent),color-mix(in srgb, var(--pal-purple) 74%, transparent))}
 .home-link-card--results .home-link-icon{color:var(--pal-magenta-l65)}
 .home-link-card--tournament::before{background-image:url('/imgs/apoie/DSC_4073.jpg')}
