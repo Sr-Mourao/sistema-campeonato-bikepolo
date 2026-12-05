@@ -323,30 +323,6 @@ export default function StreamingOverlay() {
             {strip?.text && <span>{strip.text}</span>}
           </div>
         </div>
-        {/* Pausas dos times: cronômetro de cada time em pausa */}
-        <div className="str-pauses">
-          {(['a', 'b'] as const).map(side => {
-            const p = state.pauses[side].active
-            if (!p) return null
-            const remaining = pauseRemainingMs(p, clockOffset)
-            const pct = p.durMs > 0 ? Math.max(0, Math.min(100, (remaining / p.durMs) * 100)) : 0
-            return (
-              <div
-                key={side}
-                className={`str-pause ${remaining < 0 ? 'over' : ''} ${p.running ? '' : 'held'}`}
-                style={{ '--tc': sideColor(side) } as React.CSSProperties}
-              >
-                <i className="dot" />
-                <span className="k">
-                  {p.kind === 'tech' ? `Pausa técnica ${state.pauses[side].techUsed}/${state.settings.techMax ?? 2}` : 'Pausa mecânica'}
-                </span>
-                <span className="tm">{side === 'a' ? teamAName : teamBName}</span>
-                <span className="tt">{formatPauseTime(remaining)}</span>
-                <div className="bar"><b style={{ width: `${pct}%` }} /></div>
-              </div>
-            )
-          })}
-        </div>
       </div>
 
       {/* 1. Faixa inferior */}      <div id="strLower" className={`str-tx ${activeTexts.lower ? 'on' : ''}`}>
@@ -406,6 +382,33 @@ export default function StreamingOverlay() {
         <div className="x">✕</div>
         <div className="t">{annul?.of === 'foul' ? 'Falta anulada' : 'Gol anulado'}</div>
         <div className="s">{[annul?.team, annul?.player].filter(Boolean).join(' · ')}</div>
+      </div>
+
+      {/* Pausas dos times: canto inferior direito, no formato do cartão da jogadora.
+          Recolhem enquanto o cartão de gol ou o "lance anulado" ocupa o mesmo canto. */}
+      <div className={`str-pauses ${card || annul ? 'behind' : ''}`}>
+        {(['a', 'b'] as const).map(side => {
+          const p = state.pauses[side].active
+          if (!p) return null
+          const remaining = pauseRemainingMs(p, clockOffset)
+          const pct = p.durMs > 0 ? Math.max(0, Math.min(100, (remaining / p.durMs) * 100)) : 0
+          const logo = state[side].logo
+          return (
+            <div
+              key={side}
+              className={`str-pause ${remaining < 0 ? 'over' : ''} ${p.running ? '' : 'held'}`}
+              style={{ '--tc': sideColor(side) } as React.CSSProperties}
+            >
+              <div className="k">
+                <i className="dot" />
+                {p.kind === 'tech' ? `Pausa técnica ${state.pauses[side].techUsed}/${state.settings.techMax ?? 2}` : 'Pausa mecânica'}
+              </div>
+              <div className="tt">{formatPauseTime(remaining)}</div>
+              <div className="tm">{logo && <img className="str-mini-logo" src={logo} alt="" />}{side === 'a' ? teamAName : teamBName}</div>
+              <div className="bar"><b style={{ width: `${pct}%` }} /></div>
+            </div>
+          )
+        })}
       </div>
 
       {/* Cartão da jogadora */}

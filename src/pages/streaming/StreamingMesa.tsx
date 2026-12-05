@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useStreamingSync } from '../../hooks/useStreamingSync'
 import {
   PALETTE_STREAMING,
+  calculateElapsed,
   SIMULATION_TEAMS,
   getClockDisplayText,
   mesaTemTimes,
@@ -20,6 +21,7 @@ import { formatoDe } from '../../services/formatoTorneio'
 import { FONTE_MESA_KEY, escolherTorneioAtivo, lerFonteMesa, situacaoDoVinculo, type FonteMesa } from './campeonatoMesa'
 import { useCampeonatoMesa } from './useCampeonatoMesa'
 import { CampeonatoJogos, CampeonatoTimes, FonteSwitch } from './CampeonatoPainel'
+import { ALERTAS_KEY, alertaEntre, dispararAlerta, lerPreferenciasAlerta, prepararAudio, type PreferenciasAlerta } from './alertasRelogio'
 import './StreamingMesa.css'
 
 const ROLE_LABEL: Record<string, string> = { mesa: 'Árbitro', overlays: 'Operador da live', completo: 'Completo' }
@@ -463,6 +465,37 @@ export default function StreamingMesa() {
   // Só na mesa: há quanto tempo o jogo está parado
   const pausedFor = pausedForText(state.clock, clockOffset) // re-render a cada 250 ms pelo clockTick
 
+  // Alertas de som/vibração do relógio (2 min, 30 s e os 10 s finais), por aparelho
+  const [alertas, setAlertas] = useState<PreferenciasAlerta>(() => lerPreferenciasAlerta(typeof window === 'undefined' ? null : window.localStorage))
+  const alternarAlerta = (tipo: keyof PreferenciasAlerta) => {
+    prepararAudio()
+    const novo = { ...alertas, [tipo]: !alertas[tipo] }
+    setAlertas(novo)
+    try { window.localStorage.setItem(ALERTAS_KEY, JSON.stringify(novo)) } catch { /* vale só nesta sessão */ }
+  }
+  const restanteSeg = Math.ceil(Math.max(0, (state.settings.durMin || 18) * 60000 - calculateElapsed(state.clock, clockOffset)) / 1000)
+  const ultimoSeg = useRef<number | null>(null)
+  useEffect(() => {
+    const antes = ultimoSeg.current
+    ultimoSeg.current = restanteSeg
+    if (!state.clock.running || (!alertas.som && !alertas.vibrar)) return
+    const alerta = alertaEntre(antes, restanteSeg)
+    if (alerta) dispararAlerta(alerta, alertas)
+  }, [restanteSeg, state.clock.running, alertas])
+
+  // Trava: lance com o relógio parado só entra depois de confirmar
+  const travado = state.clock.running ? '' : 'travado'
+  const relogioRodando = state.clock.running
+  const comRelogio = useCallback((rotulo: string, acao: () => void) => {
+    if (relogioRodando) { acao(); return }
+    setConfirmDlg({
+      title: '⏸ Relógio pausado',
+      msg: `O relógio está parado. Lançar ${rotulo} mesmo assim?`,
+      yes: 'Lançar mesmo assim',
+      onYes: acao,
+    })
+  }, [relogioRodando])
+
   // Atalhos de teclado (1-3 para time A, 7-9 para time B)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -505,26 +538,28 @@ export default function StreamingMesa() {
       if (['1', '2', '3'].includes(key)) {
         const idx = Number(key) - 1
         const player = state.a.players[idx]
-        if (player) {
+        if (player) comRelogio('o gol', () => {
           addEvent('goal', 'a', player.id)
           showToast(`GOL: ${player.name} (${state.a.name})`)
-        }
+        })
       } else if (['7', '8', '9'].includes(key)) {
         const idx = Number(key) - 7
         const player = state.b.players[idx]
-        if (player) {
+        if (player) comRelogio('o gol', () => {
           addEvent('goal', 'b', player.id)
           showToast(`GOL: ${player.name} (${state.b.name})`)
-        }
+        })
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [addEvent, attrPrompt, confirmDlg, modalOpen, podeOperarJogo, state.a.name, state.a.players, state.b.name, state.b.players, state.clock.running, toggleClock, undo])
+  }, [addEvent, attrPrompt, comRelogio, confirmDlg, modalOpen, podeOperarJogo, state.a.name, state.a.players, state.b.name, state.b.players, state.clock.running, toggleClock, undo])
 
   // Adição de lance com verificação de jogadoras
-  const handleAddEvent = (type: 'goal' | 'foul', side: 'a' | 'b') => {
+  const handleAddEvent = (type: 'goal' | 'foul', side: 'a' | 'b') =>
+    comRelogio(type === 'goal' ? 'o gol' : 'a falta', () => lancarEvento(type, side))
+  const lancarEvento = (type: 'goal' | 'foul', side: 'a' | 'b') => {
     const team = state[side]
     // Falta com uma única jogadora: atribui direto. Gol sempre abre a seleção
     // (pode ser gol contra, feito por jogadora do outro time).
@@ -811,7 +846,7 @@ export default function StreamingMesa() {
                 <div className="stm-btnrow">
                   <button
                     type="button"
-                    className="stm-btn mini g"
+                    className={`stm-btn mini g ${travado}`}
                     disabled={!podeOperarJogo}
                     onClick={() => handleAddEvent('goal', 'a')}
                   >
@@ -830,7 +865,7 @@ export default function StreamingMesa() {
                   <div className="stm-btnrow" style={{ marginTop: 4 }}>
                     <button
                       type="button"
-                      className="stm-btn mini f"
+                      className={`stm-btn mini f ${travado}`}
                       disabled={!podeOperarJogo}
                       onClick={() => handleAddEvent('foul', 'a')}
                     >
@@ -863,7 +898,7 @@ export default function StreamingMesa() {
                   type="button"
                   className={`stm-btn primary ${state.clock.running ? 'on' : ''}`}
                   disabled={!podeOperarJogo}
-                  onClick={toggleClock}
+                  onClick={() => { prepararAudio(); toggleClock() }}
                 >
                   {state.clock.running ? '⏸ Pausar' : '▶ Iniciar'}
                 </button>
@@ -878,6 +913,15 @@ export default function StreamingMesa() {
                 </button>
                 <button type="button" className="stm-btn mini" disabled={!podeOperarJogo} onClick={askSwapSides}>
                   ⇄ Inverter Lados
+                </button>
+              </div>
+
+              <div className="stm-btnrow stm-alertas" style={{ marginTop: 4 }} title="Avisos neste aparelho: faltando 2 min, 30 s e nos 10 s finais">
+                <button type="button" className={`stm-btn mini ${alertas.som ? 'on' : ''}`} aria-pressed={alertas.som} onClick={() => alternarAlerta('som')}>
+                  {alertas.som ? '🔊' : '🔇'} Som
+                </button>
+                <button type="button" className={`stm-btn mini ${alertas.vibrar ? 'on' : ''}`} aria-pressed={alertas.vibrar} onClick={() => alternarAlerta('vibrar')}>
+                  📳 Vibrar
                 </button>
               </div>
             </div>
@@ -902,7 +946,7 @@ export default function StreamingMesa() {
                 <div className="stm-btnrow">
                   <button
                     type="button"
-                    className="stm-btn mini g"
+                    className={`stm-btn mini g ${travado}`}
                     disabled={!podeOperarJogo}
                     onClick={() => handleAddEvent('goal', 'b')}
                   >
@@ -921,7 +965,7 @@ export default function StreamingMesa() {
                   <div className="stm-btnrow" style={{ marginTop: 4 }}>
                     <button
                       type="button"
-                      className="stm-btn mini f"
+                      className={`stm-btn mini f ${travado}`}
                       disabled={!podeOperarJogo}
                       onClick={() => handleAddEvent('foul', 'b')}
                     >
@@ -994,24 +1038,24 @@ export default function StreamingMesa() {
                         <td className="btns">
                           <button
                             type="button"
-                            className="stm-btn mini g"
+                            className={`stm-btn mini g ${travado}`}
                             disabled={!podeOperarJogo}
-                            onClick={() => {
+                            onClick={() => comRelogio('o gol', () => {
                               addEvent('goal', 'a', p.id)
                               showToast(`GOL: ${p.name}`)
-                            }}
+                            })}
                           >
                             +G
                           </button>
                           <button
                             type="button"
-                            className="stm-btn mini f"
+                            className={`stm-btn mini f ${travado}`}
                             style={{ marginLeft: 4 }}
                             disabled={!podeOperarJogo}
-                            onClick={() => {
+                            onClick={() => comRelogio('a falta', () => {
                               addEvent('foul', 'a', p.id)
                               showToast(`FALTA: ${p.name}`)
-                            }}
+                            })}
                           >
                             +F
                           </button>
@@ -1060,24 +1104,24 @@ export default function StreamingMesa() {
                         <td className="btns">
                           <button
                             type="button"
-                            className="stm-btn mini g"
+                            className={`stm-btn mini g ${travado}`}
                             disabled={!podeOperarJogo}
-                            onClick={() => {
+                            onClick={() => comRelogio('o gol', () => {
                               addEvent('goal', 'b', p.id)
                               showToast(`GOL: ${p.name}`)
-                            }}
+                            })}
                           >
                             +G
                           </button>
                           <button
                             type="button"
-                            className="stm-btn mini f"
+                            className={`stm-btn mini f ${travado}`}
                             style={{ marginLeft: 4 }}
                             disabled={!podeOperarJogo}
-                            onClick={() => {
+                            onClick={() => comRelogio('a falta', () => {
                               addEvent('foul', 'b', p.id)
                               showToast(`FALTA: ${p.name}`)
-                            }}
+                            })}
                           >
                             +F
                           </button>
