@@ -16,6 +16,7 @@ import {
   uid,
   type StreamingDevice,
   type StreamingEvent,
+  type StreamingFx,
   type StreamingPlayer,
   type StreamingSettings,
   type StreamingState,
@@ -545,6 +546,7 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
     mutate(s => {
       const ev = s.events.find(e => e.id === eventId)
       if (!ev || ev.type === 'pause') return s
+      const rotuloAntes = rotuloAutoria(ev)
       const playerSide = own ? (ev.side === 'a' ? 'b' : 'a') : ev.side
       const p = pid ? s[playerSide]?.players.find(x => x.id === pid) : null
       ev.pid = p ? p.id : (pid || null)
@@ -572,10 +574,13 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
           player: ev.player,
           own: !!ev.own,
         }
-      } else if (s.fx && s.fx.id === eventId) {
-        // Correção de um lance já anunciado: atualiza o nome sem repetir a animação
+      } else if (s.fx && s.fx.id === eventId && fxRecente(s.fx, clockOffsetRef.current)) {
+        // Correção logo após o anúncio: atualiza o nome sem repetir a animação
         s.fx.player = ev.player
         s.fx.own = !!ev.own
+      } else if (rotuloAutoria(ev) !== rotuloAntes) {
+        // Correção de um lance já anunciado: card "corrigido" no overlay
+        s.fx = fxCorrecao(s, ev, rotuloAntes, rotuloAutoria(ev), clockOffsetRef.current)
       }
       return s
     }, { stampDomain: 'jogo' })
@@ -586,6 +591,7 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
     mutate(s => {
       const ev = s.events.find(e => e.id === eventId)
       if (!ev) return s
+      const timeAntes = s[ev.side].short || s[ev.side].name
       ev.side = ev.side === 'a' ? 'b' : 'a'
       ev.teamId = s[ev.side].id
       ev.team = s[ev.side].name
@@ -593,6 +599,9 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
       ev.player = ''
       delete ev.own
       delete ev.playerTeam
+      if (ev.type !== 'pause' && !ev.fxPending) {
+        s.fx = fxCorrecao(s, ev, timeAntes, s[ev.side].short || s[ev.side].name, clockOffsetRef.current)
+      }
       return s
     }, { stampDomain: 'jogo' })
   }, [mutate])
@@ -948,5 +957,24 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
     endPause,
     addPlayerToTeam,
     undo,
+  }
+}
+
+/** Como o lance aparece no card de correção: jogadora (ou "sem autoria"), marcando gol contra */
+function rotuloAutoria(ev: StreamingEvent): string {
+  const nome = ev.player || 'Sem autoria'
+  return ev.own ? `${nome} (contra)` : nome
+}
+
+/** fx ainda na animação/anúncio original (corrigir aqui não gera card novo) */
+function fxRecente(fx: StreamingFx, offset: number): boolean {
+  return Date.now() + offset - fx.at < 6000
+}
+
+function fxCorrecao(s: StreamingState, ev: StreamingEvent, antes: string, depois: string, offset: number): StreamingFx {
+  const side = ev.side as 'a' | 'b'
+  return {
+    id: uid(), type: 'fix', of: ev.type as 'goal' | 'foul', side, at: Date.now() + offset,
+    team: s[side].name, color: s[side].color || '#ff931e', player: ev.player || '', antes, depois,
   }
 }

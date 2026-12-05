@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import './avatarFallback.css'
+import { posicaoDaFoto } from './fotoPosicao'
 
 // Paleta restrita à identidade do site — nunca cor aleatória
 const CORES = ['var(--pal-orange)', 'var(--pal-pink)', 'var(--pal-magenta)', 'var(--pal-purple)', 'var(--pal-plum)']
@@ -34,7 +35,7 @@ export default function Avatar({ nome, foto, className = '' }: Props) {
   const [falhou, setFalhou] = useState(false)
 
   if (foto && !falhou) {
-    return <img src={foto} alt={nome} className={`eq-avatar ${className}`} loading="lazy" onError={() => setFalhou(true)} />
+    return <img src={foto} alt={nome} className={`eq-avatar ${className}`} style={{ objectPosition: posicaoDaFoto(foto) }} loading="lazy" onError={() => setFalhou(true)} />
   }
   return (
     <div className={`eq-avatar eq-avatar--fallback ${className}`} style={{ background: corPara(nome) }} aria-hidden="true">

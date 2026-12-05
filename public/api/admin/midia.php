@@ -46,6 +46,14 @@ try {
         respond(['ok' => true, 'foto_path' => urlComCacheBust($path, date('Y-m-d H:i:s'))]);
     }
 
+    if ($action === 'posicao_foto_pessoa') {
+        if (!$pessoaId) respondError('pessoa_id é obrigatório');
+        $x = $body['x'] ?? null;
+        $y = $body['y'] ?? null;
+        if (!is_int($x) || !is_int($y)) respondError('Posição inválida', 422);
+        respond(['ok' => true, 'foto_path' => definirPosicaoFotoPessoa($db, $pessoaId, $x, $y)]);
+    }
+
     if ($action === 'remover_foto_pessoa') {
         if (!$pessoaId) respondError('pessoa_id é obrigatório');
         removerFotoPessoa($db, $pessoaId);

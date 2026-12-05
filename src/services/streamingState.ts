@@ -135,7 +135,8 @@ export interface StreamingTexts {
 
 export interface StreamingFx {
   id: string
-  type: 'goal' | 'foul' | 'cancel'
+  /** fix = lance corrigido depois de anunciado (autoria ou time trocados) */
+  type: 'goal' | 'foul' | 'cancel' | 'fix'
   side?: 'a' | 'b'
   at: number
   team?: string
@@ -145,6 +146,10 @@ export interface StreamingFx {
   of?: 'goal' | 'foul'
   /** Gol contra: player é do time adversário ao que pontuou */
   own?: boolean
+  /** fix: como era antes da correção (ex.: nome da jogadora ou do time) */
+  antes?: string
+  /** fix: como ficou */
+  depois?: string
 }
 
 export interface StreamingEvent {

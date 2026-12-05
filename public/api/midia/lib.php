@@ -131,7 +131,27 @@ function urlComCacheBust(?string $path, ?string $atualizadoEm): ?string {
     if (!$path) return null;
     if (!$atualizadoEm) return $path;
     $v = strtotime($atualizadoEm) ?: time();
-    return $path . '?v=' . $v;
+    // Foto com enquadramento (#p=X,Y): a versão vai antes do fragmento
+    [$base, $frag] = array_pad(explode('#', $path, 2), 2, null);
+    return $base . '?v=' . $v . ($frag !== null ? '#' . $frag : '');
+}
+
+/**
+ * Enquadramento da foto da pessoa (admin → Times → "Ajustar corte"): grava o ponto central
+ * do recorte como fragmento #p=X,Y no foto_path. Centro (50,50) remove o fragmento.
+ */
+function definirPosicaoFotoPessoa(PDO $db, int $pessoaId, int $x, int $y): ?string {
+    $stmt = $db->prepare("SELECT foto_path FROM pessoas WHERE id = ?");
+    $stmt->execute([$pessoaId]);
+    $path = $stmt->fetchColumn();
+    if (!$path) throw new RuntimeException('Esta pessoa não tem foto.');
+    $x = max(0, min(100, $x));
+    $y = max(0, min(100, $y));
+    $base = explode('#', $path, 2)[0];
+    $novo = ($x === 50 && $y === 50) ? $base : "$base#p=$x,$y";
+    $agora = date('Y-m-d H:i:s');
+    $db->prepare("UPDATE pessoas SET foto_path = ?, foto_atualizado_em = ? WHERE id = ?")->execute([$novo, $agora, $pessoaId]);
+    return urlComCacheBust($novo, $agora);
 }
 
 /**

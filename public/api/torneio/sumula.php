@@ -248,7 +248,8 @@ function atualizarPartida(PDO $db, int $torneioId, int $jogoId, array $campos, s
 function sumulaUrlMidia(?string $path, ?string $atualizadoEm): ?string {
     if (!$path) return null;
     if (!$atualizadoEm) return $path;
-    return $path . '?v=' . (strtotime($atualizadoEm) ?: time());
+    [$base, $frag] = array_pad(explode('#', $path, 2), 2, null);
+    return $base . '?v=' . (strtotime($atualizadoEm) ?: time()) . ($frag !== null ? '#' . $frag : '');
 }
 
 function getElencoPartida(PDO $db, int $torneioId, int $jogoId): array {
