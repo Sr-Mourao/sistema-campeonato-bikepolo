@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStreamingSync } from '../../hooks/useStreamingSync'
 import {
   PALETTE_STREAMING,
+  calculateElapsed,
   SIMULATION_TEAMS,
   getClockDisplayText,
   mesaTemTimes,
@@ -20,6 +21,7 @@ import { formatoDe } from '../../services/formatoTorneio'
 import { FONTE_MESA_KEY, escolherTorneioAtivo, lerFonteMesa, situacaoDoVinculo, type FonteMesa } from './campeonatoMesa'
 import { useCampeonatoMesa } from './useCampeonatoMesa'
 import { CampeonatoJogos, CampeonatoTimes, FonteSwitch } from './CampeonatoPainel'
+import { ALERTAS_KEY, alertaEntre, dispararAlerta, lerPreferenciasAlerta, prepararAudio, type PreferenciasAlerta } from './alertasRelogio'
 import './StreamingMesa.css'
 
 const ROLE_LABEL: Record<string, string> = { mesa: 'Árbitro', overlays: 'Operador da live', completo: 'Completo' }
@@ -463,6 +465,24 @@ export default function StreamingMesa() {
   // Só na mesa: há quanto tempo o jogo está parado
   const pausedFor = pausedForText(state.clock, clockOffset) // re-render a cada 250 ms pelo clockTick
 
+  // Alertas de som/vibração do relógio (2 min, 30 s e os 10 s finais), por aparelho
+  const [alertas, setAlertas] = useState<PreferenciasAlerta>(() => lerPreferenciasAlerta(typeof window === 'undefined' ? null : window.localStorage))
+  const alternarAlerta = (tipo: keyof PreferenciasAlerta) => {
+    prepararAudio()
+    const novo = { ...alertas, [tipo]: !alertas[tipo] }
+    setAlertas(novo)
+    try { window.localStorage.setItem(ALERTAS_KEY, JSON.stringify(novo)) } catch { /* vale só nesta sessão */ }
+  }
+  const restanteSeg = Math.ceil(Math.max(0, (state.settings.durMin || 18) * 60000 - calculateElapsed(state.clock, clockOffset)) / 1000)
+  const ultimoSeg = useRef<number | null>(null)
+  useEffect(() => {
+    const antes = ultimoSeg.current
+    ultimoSeg.current = restanteSeg
+    if (!state.clock.running || (!alertas.som && !alertas.vibrar)) return
+    const alerta = alertaEntre(antes, restanteSeg)
+    if (alerta) dispararAlerta(alerta, alertas)
+  }, [restanteSeg, state.clock.running, alertas])
+
   // Atalhos de teclado (1-3 para time A, 7-9 para time B)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -863,7 +883,7 @@ export default function StreamingMesa() {
                   type="button"
                   className={`stm-btn primary ${state.clock.running ? 'on' : ''}`}
                   disabled={!podeOperarJogo}
-                  onClick={toggleClock}
+                  onClick={() => { prepararAudio(); toggleClock() }}
                 >
                   {state.clock.running ? '⏸ Pausar' : '▶ Iniciar'}
                 </button>
@@ -878,6 +898,15 @@ export default function StreamingMesa() {
                 </button>
                 <button type="button" className="stm-btn mini" disabled={!podeOperarJogo} onClick={askSwapSides}>
                   ⇄ Inverter Lados
+                </button>
+              </div>
+
+              <div className="stm-btnrow stm-alertas" style={{ marginTop: 4 }} title="Avisos neste aparelho: faltando 2 min, 30 s e nos 10 s finais">
+                <button type="button" className={`stm-btn mini ${alertas.som ? 'on' : ''}`} aria-pressed={alertas.som} onClick={() => alternarAlerta('som')}>
+                  {alertas.som ? '🔊' : '🔇'} Som
+                </button>
+                <button type="button" className={`stm-btn mini ${alertas.vibrar ? 'on' : ''}`} aria-pressed={alertas.vibrar} onClick={() => alternarAlerta('vibrar')}>
+                  📳 Vibrar
                 </button>
               </div>
             </div>
