@@ -138,7 +138,29 @@ export default function StreamingOverlay() {
     return null
   })()
 
+  // Pausa encerrada: o cartão fica mais 400 ms saindo, em vez de sumir seco
+  type PausaAtiva = NonNullable<typeof state.pauses.a.active>
+  const [pausaSaindo, setPausaSaindo] = useState<{ a: PausaAtiva | null; b: PausaAtiva | null }>({ a: null, b: null })
+  const ultimaPausa = useRef<{ a: PausaAtiva | null; b: PausaAtiva | null }>({ a: null, b: null })
+  const pausaA = state.pauses.a.active
+  const pausaB = state.pauses.b.active
+  useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = []
+    for (const [side, atual] of [['a', pausaA], ['b', pausaB]] as const) {
+      const antes = ultimaPausa.current[side]
+      ultimaPausa.current[side] = atual
+      if (antes && !atual) {
+        setPausaSaindo(s => ({ ...s, [side]: antes }))
+        timers.push(setTimeout(() => setPausaSaindo(s => ({ ...s, [side]: null })), 400))
+      } else if (atual) {
+        setPausaSaindo(s => (s[side] ? { ...s, [side]: null } : s))
+      }
+    }
+    return () => timers.forEach(clearTimeout)
+  }, [pausaA, pausaB])
+
   // Animação de GOL em tela cheia (GFX)
+  const [gfxSaindo, setGfxSaindo] = useState(false)
   const [goalGfx, setGoalGfx] = useState<{
     play: boolean
     id: string
@@ -169,11 +191,14 @@ export default function StreamingOverlay() {
       color: fx.color || '#de04ac',
     })
 
+    // Saída: some com fade em vez de cortar seco
+    const saida = setTimeout(() => setGfxSaindo(true), 4350)
     const timer = setTimeout(() => {
       setGoalGfx(g => ({ ...g, play: false }))
+      setGfxSaindo(false)
     }, 4800)
 
-    return () => clearTimeout(timer)
+    return () => { clearTimeout(saida); clearTimeout(timer); setGfxSaindo(false) }
   }, [state.fx?.id, state.settings.goalAnim])
 
   // Jogadora pode ser escolhida na mesa depois que a animação começou: lê do fx atual
@@ -391,7 +416,8 @@ export default function StreamingOverlay() {
           Recolhem enquanto o cartão de gol ou o "lance anulado" ocupa o mesmo canto. */}
       <div className={`str-pauses ${card || annul || fix ? 'behind' : ''}`}>
         {(['a', 'b'] as const).map(side => {
-          const p = state.pauses[side].active
+          const saindo = !state.pauses[side].active && !!pausaSaindo[side]
+          const p = state.pauses[side].active ?? pausaSaindo[side]
           if (!p) return null
           const remaining = pauseRemainingMs(p, clockOffset)
           const pct = p.durMs > 0 ? Math.max(0, Math.min(100, (remaining / p.durMs) * 100)) : 0
@@ -399,7 +425,7 @@ export default function StreamingOverlay() {
           return (
             <div
               key={side}
-              className={`str-pause ${remaining < 0 ? 'over' : ''} ${p.running ? '' : 'held'}`}
+              className={`str-pause ${remaining < 0 ? 'over' : ''} ${p.running ? '' : 'held'} ${saindo ? 'saindo' : ''}`}
               style={{ '--tc': sideColor(side) } as React.CSSProperties}
             >
               <div className="k">
@@ -440,7 +466,7 @@ export default function StreamingOverlay() {
       </div>
 
       {/* Animação de GOL em tela cheia */}
-      <div id="strGfx" className={goalGfx.play ? 'play' : ''}>
+      <div id="strGfx" className={`${goalGfx.play ? 'play' : ''} ${gfxSaindo ? 'saindo' : ''}`}>
         <div className="dim" />
         <div className="band b2" />
         <div className="band b1" />

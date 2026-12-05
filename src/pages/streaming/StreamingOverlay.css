@@ -1208,3 +1208,10 @@
 .str-fix .s b { font-weight: 900; }
 .str-idv .str-fix .t { color: var(--idv-ink); }
 .str-idv .str-fix { border-left: 12px solid #ffb020; }
+
+/* Animações de saída: gol em tela cheia e cartões de pausa somem suavemente */
+#strGfx.play.saindo { animation: str-gfx-out .45s ease-in forwards; }
+@keyframes str-gfx-out { to { opacity: 0; transform: scale(1.04); filter: blur(2px); } }
+.str-pause.saindo { animation: str-pause-out .4s ease-in forwards; }
+@keyframes str-pause-out { to { opacity: 0; transform: translateX(60px); } }
+@media (prefers-reduced-motion: reduce) { #strGfx.play.saindo, .str-pause.saindo { animation-duration: .01s; } }
