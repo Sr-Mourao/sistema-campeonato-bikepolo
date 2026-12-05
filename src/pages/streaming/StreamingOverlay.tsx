@@ -13,6 +13,7 @@ import {
   getClockDisplayText,
 } from '../../services/streamingState'
 import './StreamingOverlay.css'
+import { useSaida } from './useSaida'
 import { posicaoDaFoto } from '../../components/equipes/fotoPosicao'
 
 /**
@@ -207,6 +208,9 @@ export default function StreamingOverlay() {
   // Cena da Central: qual quadro já terminou de carregar (para entrar sem piscar)
   const sceneKey = state.scene ? `${state.scene.path}@${state.scene.at}` : ''
   const [sceneLoaded, setSceneLoaded] = useState('')
+  // Cena tirada do ar: some com fade (450 ms) em vez de cortar
+  const cenaAtual = useMemo(() => (state.scene ? { key: sceneKey, scene: state.scene } : null), [sceneKey, state.scene])
+  const cena = useSaida(cenaAtual, 450)
 
   // Cores: as dos times (como cadastradas) ou o padrão da IDV do site
   const idv = state.settings.colorMode === 'idv'
@@ -262,6 +266,13 @@ export default function StreamingOverlay() {
     }
   }, [state.texts])
 
+  // Saída animada dos Textos na Tela: o texto que saiu fica ~450 ms com a classe "out"
+  const txLower = useSaida(activeTexts.lower, 450)
+  const txCenter = useSaida(activeTexts.center, 400)
+  const txTicker = useSaida(activeTexts.ticker, 400)
+  const txBadge = useSaida(activeTexts.badge, 350)
+  const txClasse = (t: { valor: unknown; saindo: boolean }) => (t.saindo ? 'out' : t.valor ? 'on' : '')
+
   // Pop-up: derivado da idade (sai sozinho, sem timer); os últimos 600 ms são a saída
   const popupAge = textAgeMs(state.texts.at.popup, clockOffset)
   const popup = activeTexts.popup && popupAge < POPUP_MS ? activeTexts.popup : null
@@ -289,14 +300,14 @@ export default function StreamingOverlay() {
       {/* Cena da Central no ar (Operador da live): a própria página do overlay,
           numa camada abaixo do placar, dos textos e da animação de gol.
           A key muda a cada envio, então mandar a mesma cena de novo recarrega a animação. */}
-      {state.scene && (
+      {cena.valor && (
         <iframe
-          key={sceneKey}
-          className={`str-scene ${sceneLoaded === sceneKey ? 'loaded' : ''}`}
-          src={sceneSrc(state.scene.path, state.settings.pos)}
-          title={state.scene.nome}
+          key={cena.valor.key}
+          className={`str-scene ${sceneLoaded === cena.valor.key ? 'loaded' : ''} ${cena.saindo ? 'saindo' : ''}`}
+          src={sceneSrc(cena.valor.scene.path, state.settings.pos)}
+          title={cena.valor.scene.nome}
           // Fica invisível até a página da cena carregar: sem isso o quadro pisca em branco
-          onLoad={() => setSceneLoaded(sceneKey)}
+          onLoad={() => setSceneLoaded(cena.valor!.key)}
         />
       )}
 
@@ -353,29 +364,29 @@ export default function StreamingOverlay() {
         </div>
       </div>
 
-      {/* 1. Faixa inferior */}      <div id="strLower" className={`str-tx ${activeTexts.lower ? 'on' : ''}`}>
-        <div className="t">{activeTexts.lower?.title}</div>
-        <div className="s">{activeTexts.lower?.sub}</div>
+      {/* 1. Faixa inferior */}      <div id="strLower" className={`str-tx ${txClasse(txLower)}`}>
+        <div className="t">{txLower.valor?.title}</div>
+        <div className="s">{txLower.valor?.sub}</div>
       </div>
 
       {/* 2. Cartão central */}
-      <div id="strCenter" className={`str-tx ${activeTexts.center ? 'on' : ''}`}>
+      <div id="strCenter" className={`str-tx ${txClasse(txCenter)}`}>
         <div className="card">
-          <div className="t">{activeTexts.center?.title}</div>
+          <div className="t">{txCenter.valor?.title}</div>
           <div className="bar" />
-          <div className="s">{activeTexts.center?.sub}</div>
+          <div className="s">{txCenter.valor?.sub}</div>
         </div>
       </div>
 
       {/* 3. Letreiro rolante */}
-      <div id="strTicker" className={`str-tx ${activeTexts.ticker ? 'on' : ''}`}>
-        <div className="t">{activeTexts.ticker?.title}</div>
+      <div id="strTicker" className={`str-tx ${txClasse(txTicker)}`}>
+        <div className="t">{txTicker.valor?.title}</div>
         <div className="lane" ref={tickerLaneRef}>
           <div className="run" style={{ '--dur': `${ticker.dur}s` } as React.CSSProperties}>
             {[0, 1].map(half => (
               <div className="half" key={half}>
                 {Array.from({ length: ticker.copies }, (_, i) => (
-                  <span key={i} ref={half === 0 && i === 0 ? tickerCopyRef : undefined}>{activeTexts.ticker?.sub}</span>
+                  <span key={i} ref={half === 0 && i === 0 ? tickerCopyRef : undefined}>{txTicker.valor?.sub}</span>
                 ))}
               </div>
             ))}
@@ -398,10 +409,10 @@ export default function StreamingOverlay() {
       )}
 
       {/* 4. Selo de canto */}
-      <div id="strBadge" className={`str-tx ${activeTexts.badge ? 'on' : ''}`}>
+      <div id="strBadge" className={`str-tx ${txClasse(txBadge)}`}>
         <i />
-        <span className="tt">{activeTexts.badge?.title}</span>
-        <span className="s">{activeTexts.badge?.sub}</span>
+        <span className="tt">{txBadge.valor?.title}</span>
+        <span className="s">{txBadge.valor?.sub}</span>
       </div>
 
       {/* Lance anulado */}

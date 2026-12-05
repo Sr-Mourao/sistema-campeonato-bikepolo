@@ -167,6 +167,28 @@ export default function StreamingMesa() {
     })
   }
 
+  // Jogo ligado ao torneio: ao abrir a mesa, atualiza brasões e fotos (podem ter sido
+  // trocados no admin depois que o jogo foi carregado, inclusive o corte das fotos)
+  const vinculoJogo = state.tournament ? `${state.tournament.torneioId}:${state.tournament.jogoId}` : ''
+  const stateRef = useRef(state)
+  useEffect(() => { stateRef.current = state })
+  useEffect(() => {
+    if (!vinculoJogo) return
+    const [torneioId, jogoId] = vinculoJogo.split(':').map(Number)
+    let cancelado = false
+    torneioApi.sumula(torneioId, jogoId).then(dados => {
+      if (cancelado || !dados) return
+      const fotos = new Map((dados.elenco || []).map(m => [m.membro_id, m.foto ?? null]))
+      for (const [side, logo] of [['a', dados.jogo.time_a_logo], ['b', dados.jogo.time_b_logo]] as const) {
+        const atual = stateRef.current[side]
+        const players = atual.players.map(p => (p.membroId != null && fotos.has(p.membroId) ? { ...p, photo: fotos.get(p.membroId) ?? null } : p))
+        const mudouFoto = players.some((p, i) => p.photo !== atual.players[i].photo)
+        if ((logo ?? null) !== (atual.logo ?? null) || mudouFoto) setTeam(side, { logo: logo ?? null, players })
+      }
+    }).catch(() => { /* sem conexão: segue com o que já está na mesa */ })
+    return () => { cancelado = true }
+  }, [vinculoJogo, setTeam])
+
   const loadGameIntoMesa = async (torneioId: number, torneioNome: string, jogo: Jogo) => {
     setLoadingTournament(true)
     try {

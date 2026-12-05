@@ -1215,3 +1215,7 @@
 .str-pause.saindo { animation: str-pause-out .4s ease-in forwards; }
 @keyframes str-pause-out { to { opacity: 0; transform: translateX(60px); } }
 @media (prefers-reduced-motion: reduce) { #strGfx.play.saindo, .str-pause.saindo { animation-duration: .01s; } }
+
+/* Saída dos Textos na Tela e das Cenas da Central */
+.str-tx.out { visibility: visible; }
+.str-scene.loaded.saindo { opacity: 0; }
