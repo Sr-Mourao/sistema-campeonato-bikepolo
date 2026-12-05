@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useStreamingSync } from '../../hooks/useStreamingSync'
 import {
   PALETTE_STREAMING,
@@ -485,15 +485,16 @@ export default function StreamingMesa() {
 
   // Trava: lance com o relógio parado só entra depois de confirmar
   const travado = state.clock.running ? '' : 'travado'
-  const comRelogio = (rotulo: string, acao: () => void) => {
-    if (state.clock.running) { acao(); return }
+  const relogioRodando = state.clock.running
+  const comRelogio = useCallback((rotulo: string, acao: () => void) => {
+    if (relogioRodando) { acao(); return }
     setConfirmDlg({
       title: '⏸ Relógio pausado',
       msg: `O relógio está parado. Lançar ${rotulo} mesmo assim?`,
       yes: 'Lançar mesmo assim',
       onYes: acao,
     })
-  }
+  }, [relogioRodando])
 
   // Atalhos de teclado (1-3 para time A, 7-9 para time B)
   useEffect(() => {
