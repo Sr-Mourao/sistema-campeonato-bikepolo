@@ -197,6 +197,8 @@ export default function StreamingOverlay() {
 
   // Aviso grande de lance anulado (derivado do fx; o ticker de 250 ms re-renderiza)
   const annul = state.fx?.type === 'cancel' && fxAgeMs(state.fx, clockOffset) < 4500 ? state.fx : null
+  // Lance corrigido depois de anunciado: card no mesmo canto, dizendo o que mudou
+  const fix = state.fx?.type === 'fix' && fxAgeMs(state.fx, clockOffset) < 6000 ? state.fx : null
 
   // Cartão da jogadora: sobe pcDelay s depois da animação de gol (gol contra não tem autora)
   const card = (() => {
@@ -386,7 +388,7 @@ export default function StreamingOverlay() {
 
       {/* Pausas dos times: canto inferior direito, no formato do cartão da jogadora.
           Recolhem enquanto o cartão de gol ou o "lance anulado" ocupa o mesmo canto. */}
-      <div className={`str-pauses ${card || annul ? 'behind' : ''}`}>
+      <div className={`str-pauses ${card || annul || fix ? 'behind' : ''}`}>
         {(['a', 'b'] as const).map(side => {
           const p = state.pauses[side].active
           if (!p) return null
@@ -409,6 +411,15 @@ export default function StreamingOverlay() {
             </div>
           )
         })}
+      </div>
+
+      {/* Lance corrigido */}
+      <div className={`str-annul str-fix ${fix ? 'on' : ''}`} style={{ '--str-ac': (fix && (idv ? sideColor(fix.side || 'a') : fix.color)) || '#ffb020' } as React.CSSProperties}>
+        <div className="x">✎</div>
+        <div className="t">{fix?.of === 'foul' ? 'Falta corrigida' : 'Gol corrigido'}</div>
+        <div className="s">
+          {fix && <><span className="antes">{fix.antes}</span> → <b>{fix.depois}</b></>}
+        </div>
       </div>
 
       {/* Cartão da jogadora */}

@@ -1197,3 +1197,14 @@
   border: 6px solid var(--pal-black, #070303);
   box-shadow: 12px 12px 0 var(--pal-purple, #5a0781), 0 20px 44px rgba(0, 0, 0, .45);
 }
+
+/* Lance corrigido: mesmo card do "anulado", em âmbar, com "antes → depois" */
+.str-fix { border-left-color: #ffb020; }
+.str-fix.on { animation: none; }
+.str-fix .x { background: #ffb020; color: #1a0f00; font-size: 30px; }
+.str-fix .t { color: #ffb020; }
+.str-fix .s { text-transform: none; font-size: 22px; }
+.str-fix .s .antes { text-decoration: line-through; opacity: .65; }
+.str-fix .s b { font-weight: 900; }
+.str-idv .str-fix .t { color: var(--idv-ink); }
+.str-idv .str-fix { border-left: 12px solid #ffb020; }
