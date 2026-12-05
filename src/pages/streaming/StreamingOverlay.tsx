@@ -13,6 +13,7 @@ import {
   getClockDisplayText,
 } from '../../services/streamingState'
 import './StreamingOverlay.css'
+import { posicaoDaFoto } from '../../components/equipes/fotoPosicao'
 
 /**
  * Endereço da cena da Central. A Emissora é um selo de canto: vai para o canto
@@ -425,7 +426,7 @@ export default function StreamingOverlay() {
       {/* Cartão da jogadora */}
       <div className={`str-pcard ${card ? 'on' : ''}`} style={{ '--tc': card?.color || '#ff931e' } as React.CSSProperties}>
         {idv && <img className="str-card-art" src="/identidade/artes/lobo-encostado.webp" alt="" />}
-        {card?.foto && <img className="str-pcard-foto" src={card.foto} alt="" />}
+        {card?.foto && <img className="str-pcard-foto" src={card.foto} alt="" style={{ objectPosition: posicaoDaFoto(card.foto) }} />}
         <div className="k">{card?.own ? 'Gol contra' : 'Gol'}</div>
         <div className="n">{card?.name}</div>
         <div className="tm">{card?.logo && <img className="str-mini-logo" src={card.logo} alt="" />}{card?.team}</div>

@@ -1,0 +1,14 @@
+.corte-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .6); }
+.corte-modal { width: min(560px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 18px; border-radius: 12px; background: var(--adm-surface, #1d1724); color: var(--adm-text, #fff); box-shadow: 0 20px 50px rgba(0, 0, 0, .5); }
+.corte-modal h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.corte-dica { margin: 0 0 12px; font-size: .82rem; color: var(--adm-text-3, #aaa); }
+.corte-corpo { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.corte-foto { position: relative; flex: 1 1 240px; max-width: 340px; cursor: crosshair; touch-action: none; user-select: none; line-height: 0; }
+.corte-foto img { width: 100%; height: auto; max-height: 50dvh; object-fit: contain; border-radius: 8px; }
+.corte-mira { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #000, 0 0 10px rgba(0, 0, 0, .6); pointer-events: none; }
+.corte-previas { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.corte-previa { object-fit: cover; border: 3px solid var(--pal-orange, #ff931e); }
+.corte-previa--circulo { width: 96px; height: 96px; border-radius: 50%; }
+.corte-previa--retrato { width: 90px; height: 120px; border-radius: 8px; }
+.corte-previas small { color: var(--adm-text-3, #aaa); font-size: .72rem; }
+.corte-acoes { display: flex; gap: 8px; margin-top: 14px; align-items: center; }

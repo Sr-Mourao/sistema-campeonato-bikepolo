@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import { GripVertical, RefreshCw, ChevronDown, ChevronRight, Users, Pencil, Check, X, Image as ImageIcon } from 'lucide-react'
 import { adminGet, adminPost, adminPostForm } from '../adminApi'
 import ImagemUploadButton from '../components/ImagemUploadButton'
+import AjusteCorteFoto from '../components/AjusteCorteFoto'
+import { posicaoDaFoto } from '../../components/equipes/fotoPosicao'
 import PoloperatorImportPanel from './PoloperatorImportPanel'
 
 interface Membro {
@@ -71,6 +73,7 @@ export default function Times() {
   const [salvandoNome, setSalvandoNome] = useState(false)
   const [erroNome, setErroNome]     = useState('')
   const [editandoPessoaId, setEditandoPessoaId] = useState<number | null>(null)
+  const [corte, setCorte] = useState<{ pessoaId: number; nome: string; foto: string } | null>(null)
   const [novoNomePessoa, setNovoNomePessoa] = useState('')
   const [salvandoNomePessoa, setSalvandoNomePessoa] = useState(false)
   const [erroNomePessoa, setErroNomePessoa] = useState('')
@@ -240,6 +243,12 @@ export default function Times() {
     return !!r
   }
 
+  async function salvarCorteFoto(pessoaId: number, x: number, y: number): Promise<boolean> {
+    const r = await adminPost<{ ok: true }>('/api/admin/midia.php', { action: 'posicao_foto_pessoa', pessoa_id: pessoaId, x, y })
+    if (r) await load()
+    return !!r
+  }
+
   async function removerFotoPessoa(pessoaId: number) {
     const r = await adminPost<{ ok: true }>('/api/admin/midia.php', { action: 'remover_foto_pessoa', pessoa_id: pessoaId })
     if (r) await load()
@@ -251,6 +260,14 @@ export default function Times() {
 
   return (
     <div>
+      {corte && (
+        <AjusteCorteFoto
+          nome={corte.nome}
+          foto={corte.foto}
+          onSalvar={(x, y) => salvarCorteFoto(corte.pessoaId, x, y)}
+          onFechar={() => setCorte(null)}
+        />
+      )}
       <PoloperatorImportPanel
         timesDisponiveis={times.map(t => ({ id: t.id, nome: t.nome, categoria: t.categoria, membros: t.membros.map(m => ({ pessoa_id: m.pessoa_id, nome: m.nome })) }))}
         onImportado={load}
@@ -478,7 +495,7 @@ export default function Times() {
                           >
                             <GripVertical size={13} className="adm-dnd-handle" />
                             <div className="adm-midia-thumb adm-midia-thumb--pessoa">
-                              {m.foto_path ? <img src={m.foto_path} alt="" /> : <ImageIcon size={11} />}
+                              {m.foto_path ? <img src={m.foto_path} alt="" style={{ objectPosition: posicaoDaFoto(m.foto_path) }} /> : <ImageIcon size={11} />}
                             </div>
                             {editandoPessoaId === m.pessoa_id ? (
                               <form className="adm-member-name-edit" onSubmit={e => salvarNomePessoa(m.pessoa_id, e)} onClick={e => e.stopPropagation()}>
@@ -518,6 +535,9 @@ export default function Times() {
                             </span>
                             <span className="adm-member-media-actions" onClick={e => e.stopPropagation()} draggable={false}>
                               <ImagemUploadButton label="Alterar foto" maxDim={800} onUpload={blob => uploadFotoPessoa(m.pessoa_id, blob)} />
+                              {m.foto_path && (
+                                <button className="adm-btn adm-btn--sm" onClick={() => setCorte({ pessoaId: m.pessoa_id, nome: m.nome, foto: m.foto_path! })}>Ajustar corte</button>
+                              )}
                               {m.foto_path && (
                                 <button className="adm-btn adm-btn--sm" onClick={() => removerFotoPessoa(m.pessoa_id)}>Remover</button>
                               )}
