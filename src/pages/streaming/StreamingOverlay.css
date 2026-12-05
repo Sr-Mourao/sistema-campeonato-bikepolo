@@ -1219,3 +1219,22 @@
 /* Saída dos Textos na Tela e das Cenas da Central */
 .str-tx.out { visibility: visible; }
 .str-scene.loaded.saindo { opacity: 0; }
+
+/* Gol: o brasão entra crescendo junto com os círculos (que começam em 0,4 s) */
+#strGfx .str-gfx-logo { opacity: 0; transform: rotate(-3deg) scale(0); animation: str-gfx-logo-in .75s cubic-bezier(.2, 1.5, .4, 1) .4s forwards; }
+@keyframes str-gfx-logo-in {
+  0% { opacity: 0; transform: rotate(-12deg) scale(0); }
+  60% { opacity: 1; transform: rotate(2deg) scale(1.12); }
+  100% { opacity: 1; transform: rotate(-3deg) scale(1); }
+}
+/* Nome do time numa tarja, para não sumir no fundo da animação */
+#strGfx .tm {
+  padding: .12em .5em .12em .72em; border-radius: 12px;
+  background: rgba(14, 6, 20, .9); color: #fff;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .45);
+}
+.str-idv #strGfx .tm {
+  background: var(--idv-paper); color: var(--idv-ink);
+  border: var(--idv-line); border-radius: 8px; box-shadow: 8px 8px 0 var(--idv-pur);
+}
+@media (prefers-reduced-motion: reduce) { #strGfx .str-gfx-logo { animation-duration: .01s; animation-delay: 0s; } }
