@@ -8,17 +8,12 @@ const onDone = vi.fn()
 const base: EventoPublico = { categoria: 'gol', tipo: 'normal', atleta: 'Dedé Vianna', time_id: 101, quando: '', event_id: 'gol-1', foto_path: null }
 
 describe('OverlayEvent', () => {
-  it('gol com foto usa a imagem local', () => {
+  it('gol destaca o brasão do time e não mostra a foto da jogadora', () => {
     const html = renderToStaticMarkup(<OverlayEvent evento={{ ...base, foto_path: '/imgs/atletas/7/foto.webp?v=1' }} jogo={PREVIEW_JOGO} onDone={onDone} />)
-    expect(html).toContain('/imgs/atletas/7/foto.webp?v=1')
+    expect(html).not.toContain('/imgs/atletas/7/foto.webp?v=1')
+    expect(html).toContain('obs-event-team--large')
     expect(html).toContain('Dedé Vianna')
     expect(html).toContain('data-event-kind="gol"')
-  })
-
-  it('gol sem foto usa fallback de iniciais', () => {
-    const html = renderToStaticMarkup(<OverlayEvent evento={base} jogo={PREVIEW_JOGO} onDone={onDone} />)
-    expect(html).toContain('eq-avatar--fallback')
-    expect(html).toContain('DV')
   })
 
   it('Gol Outorgado não inventa atleta e dá protagonismo ao time', () => {

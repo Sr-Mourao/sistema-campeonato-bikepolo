@@ -51,9 +51,8 @@ function Goal({ evento, jogo, onDone }: { evento: EventoPublico; jogo: OverlayJo
         <div className="obs-goal-label"><IconGol size={44} /><span>{contra ? 'Gol contra' : 'Gol'}</span></div>
         {normal ? (
           <>
-            <div className="obs-goal-photo-frame"><Avatar nome={evento.atleta!} foto={evento.foto_path ?? undefined} className="obs-goal-photo" /></div>
+            <TeamMark nome={time.nome} logo={time.logo} grande />
             <div className="obs-goal-athlete">{evento.atleta}</div>
-            <TeamMark nome={time.nome} logo={time.logo} />
           </>
         ) : (
           <div className="obs-goal-team-only">

@@ -458,9 +458,6 @@ export default function StreamingOverlay() {
           )}
           {liveFx?.side && state[liveFx.side].logo && <img className="str-gfx-logo" src={state[liveFx.side].logo!} alt="" />}
           <div className="tm">{goalGfx.team}</div>
-          {!liveFx?.own && liveFx && fotoAtleta(liveFx.side, null, liveFx.player) && (
-            <img className="str-gfx-foto" src={fotoAtleta(liveFx.side, null, liveFx.player)!} alt="" />
-          )}
           {!liveFx?.own && (liveFx?.player || goalGfx.player) && <div className="pl on">{liveFx?.player || goalGfx.player}</div>}
           <div className="sc"><b>{goalGfx.score}</b></div>
         </div>
