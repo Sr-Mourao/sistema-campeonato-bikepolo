@@ -12,10 +12,10 @@ const PALCO = { largura: 1920, altura: 1080 }
 /* ─── TROQUE AQUI ──────────────────────────────────────────────────────────
    Enquanto estiverem null, a tela mostra um placeholder "TROCAR" no lugar.
    - LOGO_CAMPEONATO: arquivo em public/ (ex.: '/identidade/logo-2pior.svg')
-   - QR_LINK: endereço que o QR code abre (ex.: 'https://piorbicipolo.com.br/torneio')
+   - QR_LINK: endereço que o QR code abre (link direto, sem redirecionador)
    Patrocinadores: lista publicada no painel administrativo. ─────────────────────────────── */
 const LOGO_CAMPEONATO: string | null = '/identidade/overlay/logo-camp-horizontal.webp'
-const QR_LINK: string | null = null
+const QR_LINK: string | null = 'https://pior.bikepolo.com.br/torneio'
 
 export default function TorneioOverlayIntervalo() {
   useObsDocument('OBS · Intervalo do torneio')
