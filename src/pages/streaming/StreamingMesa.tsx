@@ -190,7 +190,26 @@ export default function StreamingMesa() {
     return () => { cancelado = true }
   }, [vinculoJogo, setTeam])
 
-  const loadGameIntoMesa = async (torneioId: number, torneioNome: string, jogo: Jogo) => {
+  // Proteção contra perda de dados: trocar de partida ou de time com jogo em andamento
+  // (lances, pausas ou relógio já rodado) apaga a partida atual da mesa. Pergunta antes.
+  const protegerTroca = (acao: string, executar: () => void) => {
+    const lances = state.events.length
+    const rodou = calculateElapsed(state.clock, clockOffset) > 0
+    if (!lances && !rodou) { executar(); return }
+    setConfirmTyped('')
+    setConfirmDlg({
+      title: '⚠ Você vai perder as informações da partida atual',
+      msg: `${state.a.name} ${state.a.score} x ${state.b.score} ${state.b.name} · ${lances} lance${lances === 1 ? '' : 's'} · relógio em ${clockText}. `
+        + `${acao} apaga esses dados da mesa${state.tournament ? ' e eles ainda não foram enviados para a súmula (use "Finalizar" para salvar)' : ''}.`,
+      yes: 'Trocar mesmo assim',
+      onYes: executar,
+    })
+  }
+
+  const loadGameIntoMesa = (torneioId: number, torneioNome: string, jogo: Jogo) =>
+    protegerTroca(`Carregar a partida ${jogo.codigo}`, () => { void carregarJogoNaMesa(torneioId, torneioNome, jogo) })
+
+  const carregarJogoNaMesa = async (torneioId: number, torneioNome: string, jogo: Jogo) => {
     setLoadingTournament(true)
     try {
       const sumulaData = await torneioApi.sumula(torneioId, jogo.id)
@@ -301,7 +320,7 @@ export default function StreamingMesa() {
         return
       }
 
-      await loadGameIntoMesa(activeT.id, activeT.nome, targetJogo)
+      loadGameIntoMesa(activeT.id, activeT.nome, targetJogo)
     } catch (err) {
       showToast('Erro ao buscar próxima partida: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
@@ -2039,10 +2058,13 @@ export default function StreamingMesa() {
                 <div
                   key={t.id}
                   onClick={() => {
-                    setTeam(pickerSide, { ...t, score: 0, fouls: 0 })
+                    const lado = pickerSide
                     setPickerSide(null)
                     setPickerFilter('')
-                    showToast(`Time ${t.name} carregado no lado ${pickerSide.toUpperCase()}`)
+                    protegerTroca(`Trocar o time do lado ${lado.toUpperCase()}`, () => {
+                      setTeam(lado, { ...t, score: 0, fouls: 0 })
+                      showToast(`Time ${t.name} carregado no lado ${lado.toUpperCase()}`)
+                    })
                   }}
                   style={{
                     padding: '8px 12px',
