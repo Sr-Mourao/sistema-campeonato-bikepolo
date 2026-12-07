@@ -3,6 +3,7 @@ import { useStreamingSync } from '../../hooks/useStreamingSync'
 import {
   PALETTE_STREAMING,
   calculateElapsed,
+  timeIdDoLance,
   SIMULATION_TEAMS,
   getClockDisplayText,
   mesaTemTimes,
@@ -332,7 +333,7 @@ export default function StreamingMesa() {
       // 1. Enviar gols
       for (const ev of state.events) {
         if (ev.type === 'goal' && !ev.fxPending) {
-          const teamId = ev.side === 'a' ? tourney.timeAId : tourney.timeBId
+          const teamId = timeIdDoLance(ev, tourney)
           const tipo: TipoGol = ev.own ? 'gol_contra' : (ev.membroId ? 'normal' : 'sem_autoria')
           const minuto = Math.max(1, Math.floor((ev.gt || 0) / 60000) + 1)
           await torneioApi.registrarGol(
@@ -349,7 +350,7 @@ export default function StreamingMesa() {
       // 2. Enviar faltas que tenham membro_id
       for (const ev of state.events) {
         if (ev.type === 'foul' && !ev.fxPending) {
-          const teamId = ev.side === 'a' ? tourney.timeAId : tourney.timeBId
+          const teamId = timeIdDoLance(ev, tourney)
           if (ev.membroId) {
             await torneioApi.registrarFalta(
               tourney.torneioId,
@@ -408,7 +409,7 @@ export default function StreamingMesa() {
   })
   const askSwapSides = () => setConfirmDlg({
     title: 'Inverter os lados?',
-    msg: `${state.b.name} passa para a esquerda e ${state.a.name} para a direita, na mesa e no overlay.`,
+    msg: `${state.b.name} passa para a esquerda e ${state.a.name} para a direita, na mesa e no overlay. Cada time leva junto o seu placar, faltas e pausas.`,
     yes: 'Sim, inverter',
     onYes: swapSides,
   })
