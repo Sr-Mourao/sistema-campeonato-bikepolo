@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { alertaEntre, lerPreferenciasAlerta } from './alertasRelogio'
 
 describe('alertas do relógio da mesa', () => {
-  it('avisa ao cruzar 2 minutos e 30 segundos', () => {
+  it('avisa ao cruzar 2 minutos, 1 minuto e 30 segundos', () => {
     expect(alertaEntre(121, 120)).toBe('dois-minutos')
+    expect(alertaEntre(61, 60)).toBe('um-minuto')
     expect(alertaEntre(31, 30)).toBe('trinta-segundos')
     expect(alertaEntre(120, 119)).toBeNull()
     expect(alertaEntre(45, 44)).toBeNull()

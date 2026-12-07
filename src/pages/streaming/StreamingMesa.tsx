@@ -487,7 +487,7 @@ export default function StreamingMesa() {
   // Só na mesa: há quanto tempo o jogo está parado
   const pausedFor = pausedForText(state.clock, clockOffset) // re-render a cada 250 ms pelo clockTick
 
-  // Alertas de som/vibração do relógio (2 min, 30 s e os 10 s finais), por aparelho
+  // Alertas de som/vibração do relógio (2 min, 1 min, 30 s e os 10 s finais), por aparelho
   const [alertas, setAlertas] = useState<PreferenciasAlerta>(() => lerPreferenciasAlerta(typeof window === 'undefined' ? null : window.localStorage))
   const alternarAlerta = (tipo: keyof PreferenciasAlerta) => {
     prepararAudio()
@@ -518,10 +518,32 @@ export default function StreamingMesa() {
   useEffect(() => {
     const antes = ultimoSeg.current
     ultimoSeg.current = restanteSeg
-    if (!state.clock.running || (!alertas.som && !alertas.vibrar)) return
+    if (!alertas.som && !alertas.vibrar) return
     const alerta = alertaEntre(antes, restanteSeg)
-    if (alerta) dispararAlerta(alerta, alertas)
+    // O relógio para sozinho no zero: o aviso de fim sai mesmo já parado
+    if (alerta && (state.clock.running || alerta === 'fim')) dispararAlerta(alerta, alertas)
   }, [restanteSeg, state.clock.running, alertas])
+
+  // Com alertas ligados: o som só toca depois de um gesto na página. Ao recarregar a mesa
+  // com o som já ligado, o primeiro toque/tecla libera o áudio (antes ficava mudo).
+  useEffect(() => {
+    if (!alertas.som) return
+    const liberar = () => prepararAudio()
+    window.addEventListener('pointerdown', liberar)
+    window.addEventListener('keydown', liberar)
+    return () => { window.removeEventListener('pointerdown', liberar); window.removeEventListener('keydown', liberar) }
+  }, [alertas.som])
+
+  // Com alertas ligados e relógio rodando, mantém a tela do celular acesa: com a tela
+  // apagada o navegador congela a página e os avisos não saem na hora.
+  const alertasLigados = alertas.som || alertas.vibrar
+  useEffect(() => {
+    if (!alertasLigados || !state.clock.running || !('wakeLock' in navigator)) return
+    let trava: WakeLockSentinel | null = null
+    let ativo = true
+    navigator.wakeLock.request('screen').then(t => { if (ativo) trava = t; else void t.release() }).catch(() => { /* sem permissão: segue sem */ })
+    return () => { ativo = false; void trava?.release() }
+  }, [alertasLigados, state.clock.running])
 
   // Trava: lance com o relógio parado só entra depois de confirmar
   const travado = state.clock.running ? '' : 'travado'
@@ -956,12 +978,15 @@ export default function StreamingMesa() {
                 </button>
               </div>
 
-              <div className="stm-btnrow stm-alertas" style={{ marginTop: 4 }} title="Avisos neste aparelho: faltando 2 min, 30 s e nos 10 s finais">
+              <div className="stm-btnrow stm-alertas" style={{ marginTop: 4 }} title="Avisos neste aparelho: faltando 2 min, 1 min, 30 s e nos 10 s finais">
                 <button type="button" className={`stm-btn mini ${alertas.som ? 'on' : ''}`} aria-pressed={alertas.som} onClick={() => alternarAlerta('som')}>
                   {alertas.som ? '🔊' : '🔇'} Som
                 </button>
                 <button type="button" className={`stm-btn mini ${alertas.vibrar ? 'on' : ''}`} aria-pressed={alertas.vibrar} onClick={() => alternarAlerta('vibrar')}>
                   📳 Vibrar
+                </button>
+                <button type="button" className="stm-btn mini" disabled={!alertasLigados} title="Toca um aviso agora para conferir o volume e a vibração" onClick={() => { prepararAudio(); dispararAlerta('um-minuto', alertas) }}>
+                  ▶ Testar
                 </button>
               </div>
             </div>
