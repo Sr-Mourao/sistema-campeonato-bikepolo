@@ -30,6 +30,7 @@ export const CENTRAL_SCENES: CentralScene[] = cenasDaCentral(true)
  */
 export function defaultHideBoard(scene: CentralScene): boolean {
   // A Emissora é um selo pequeno de canto: convive com o placar.
+  // O rodapé das camisetas também (faixa baixa).
   // As demais são composições de tela cheia e cobririam o placar.
-  return scene.nome !== 'Emissora'
+  return scene.nome !== 'Emissora' && scene.nome !== 'Camisetas (rodapé)'
 }

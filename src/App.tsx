@@ -140,6 +140,9 @@ export default function App() {
   if (path === '/torneio/overlay/camisetas') {
     return <Suspense fallback={<div className="obs-overlay-fallback" />}><TorneioOverlayCamisetas /></Suspense>
   }
+  if (path === '/torneio/overlay/camisetas-rodape') {
+    return <Suspense fallback={<div className="obs-overlay-fallback" />}><TorneioOverlayCamisetas formato="rodape" /></Suspense>
+  }
   if (path === '/torneio/overlay/emissora') {
     return <Suspense fallback={<div className="obs-overlay-fallback" />}><TorneioOverlayEmissora /></Suspense>
   }
