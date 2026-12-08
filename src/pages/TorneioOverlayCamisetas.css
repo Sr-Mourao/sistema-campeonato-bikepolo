@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap');
+/* /torneio/overlay/camisetas — propaganda das camisetas (tela cheia, 1920×1080 escalado). */
+
+.cm-overlay {
+  position: fixed; inset: 0; overflow: hidden; pointer-events: none;
+  background: var(--pal-beige);
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  color: var(--pal-purple-d55);
+}
+.cm-stage {
+  position: absolute; top: 50%; left: 50%;
+  width: 1920px; height: 1080px;
+  transform: translate(-50%, -50%) scale(var(--cm-escala, 1));
+  transform-origin: center;
+  background:
+    radial-gradient(circle at 30% 55%, color-mix(in srgb, var(--pal-white) 55%, transparent) 0, transparent 46%),
+    var(--pal-beige);
+}
+
+/* Estrelas da identidade (mesmas das artes da lojinha) */
+.cm-estrela {
+  position: absolute; width: 230px; height: 230px;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  animation: cm-gira 14s linear infinite;
+}
+.cm-estrela--a { top: 60px; left: 760px; background: var(--pal-pink); }
+.cm-estrela--b { bottom: 70px; left: 70px; width: 190px; height: 190px; background: var(--pal-purple); animation-direction: reverse; }
+.cm-estrela--c { top: 70px; right: 90px; width: 120px; height: 120px; background: var(--pal-orange); }
+@keyframes cm-gira { to { transform: rotate(360deg); } }
+
+/* Camisetas: preta atrás, rosa na frente, entram deslizando */
+.cm-camisetas { position: absolute; left: 60px; top: 90px; width: 980px; height: 940px; }
+.cm-camiseta { position: absolute; width: 620px; height: auto; filter: drop-shadow(0 28px 40px rgba(40, 10, 50, .35)); }
+.cm-camiseta--preta { left: 0; top: 0; transform: rotate(-8deg); animation: cm-entra-esq 900ms cubic-bezier(.2, .8, .2, 1) both; }
+.cm-camiseta--rosa { left: 330px; top: 140px; transform: rotate(7deg); animation: cm-entra-dir 900ms 180ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes cm-entra-esq { from { opacity: 0; transform: translateX(-160px) rotate(-18deg); } }
+@keyframes cm-entra-dir { from { opacity: 0; transform: translateY(140px) rotate(16deg); } }
+
+/* Texto e QR */
+.cm-texto { position: absolute; right: 110px; top: 150px; width: 760px; animation: cm-sobe 700ms 300ms ease both; }
+@keyframes cm-sobe { from { opacity: 0; transform: translateY(30px); } }
+.cm-kicker { margin: 0 0 14px; font-size: 30px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--pal-purple); }
+.cm-texto h1 { margin: 0; font-family: 'Permanent Marker', 'Barlow Condensed', sans-serif; font-size: 170px; line-height: .9; text-transform: uppercase; color: var(--pal-purple-d55); }
+.cm-texto h1 em { font-style: normal; color: var(--pal-pink); }
+.cm-sub { margin: 26px 0 6px; font-size: 44px; font-weight: 700; line-height: 1.1; }
+.cm-apoio { margin: 0 0 34px; font-size: 30px; font-weight: 600; color: var(--pal-purple); }
+
+.cm-qr { display: flex; align-items: center; gap: 30px; padding: 22px 34px 22px 22px; border-radius: 26px; background: var(--pal-purple-d55); color: var(--pal-white); width: max-content; box-shadow: 0 24px 50px rgba(40, 10, 50, .3); }
+.cm-qr-plate { background: #fff; padding: 12px; border-radius: 16px; line-height: 0; }
+.cm-qr-cta strong { display: block; font-size: 52px; line-height: 1; text-transform: uppercase; color: var(--pal-orange); }
+.cm-qr-cta span { display: block; margin-top: 6px; font-size: 36px; font-weight: 700; }
