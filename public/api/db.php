@@ -668,6 +668,12 @@ function initSchema(PDO $pdo): void {
         "ALTER TABLE times ADD COLUMN logo_atualizado_em TEXT",
         "ALTER TABLE times ADD COLUMN poloperator_id TEXT",
         "ALTER TABLE pessoas ADD COLUMN foto_path TEXT",
+        // Substituições no time (desistência etc.)
+        "ALTER TABLE membros_time ADD COLUMN substituto INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE membros_time ADD COLUMN substitui_inscricao_id INTEGER",
+        "ALTER TABLE membros_time ADD COLUMN substituicao_motivo TEXT",
+        "ALTER TABLE membros_time ADD COLUMN substituicao_em TEXT",
+        "ALTER TABLE membros_time ADD COLUMN saiu_em TEXT",
         "ALTER TABLE pessoas ADD COLUMN foto_origem TEXT",
         "ALTER TABLE pessoas ADD COLUMN foto_atualizado_em TEXT",
         "ALTER TABLE pessoas ADD COLUMN poloperator_id TEXT",

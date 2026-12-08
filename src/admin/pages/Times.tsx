@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { GripVertical, RefreshCw, ChevronDown, ChevronRight, Users, Pencil, Check, X, Image as ImageIcon } from 'lucide-react'
-import { adminGet, adminPost, adminPostForm } from '../adminApi'
+import { adminGet, adminPost, adminPostForm, adminPostStrict } from '../adminApi'
+import AdicionarSubstituto from '../components/AdicionarSubstituto'
 import ImagemUploadButton from '../components/ImagemUploadButton'
 import AjusteCorteFoto from '../components/AjusteCorteFoto'
 import { posicaoDaFoto } from '../../components/equipes/fotoPosicao'
@@ -16,6 +17,10 @@ interface Membro {
   inscricao_id: number
   foto_path: string | null
   foto_origem: 'manual' | 'importado' | null
+  substituto?: number
+  saiu_em?: string | null
+  substituicao_motivo?: string | null
+  substitui_nome?: string | null
 }
 
 interface Alerta {
@@ -74,6 +79,7 @@ export default function Times() {
   const [erroNome, setErroNome]     = useState('')
   const [editandoPessoaId, setEditandoPessoaId] = useState<number | null>(null)
   const [corte, setCorte] = useState<{ pessoaId: number; nome: string; foto: string } | null>(null)
+  const [substitutoTime, setSubstitutoTime] = useState<{ id: number; nome: string; membros: { inscricao_id: number; nome: string }[] } | null>(null)
   const [novoNomePessoa, setNovoNomePessoa] = useState('')
   const [salvandoNomePessoa, setSalvandoNomePessoa] = useState(false)
   const [erroNomePessoa, setErroNomePessoa] = useState('')
@@ -249,6 +255,16 @@ export default function Times() {
     return !!r
   }
 
+  async function salvarSubstituto(timeId: number, dados: { nome: string; email: string; substitui_inscricao_id: number | null; motivo: string }): Promise<string | null> {
+    try {
+      await adminPostStrict('/api/admin/times.php', { action: 'adicionar_substituto', time_id: timeId, ...dados })
+      await load()
+      return null
+    } catch (e) {
+      return (e as { message?: string })?.message || 'Não foi possível adicionar a substituta.'
+    }
+  }
+
   async function removerFotoPessoa(pessoaId: number) {
     const r = await adminPost<{ ok: true }>('/api/admin/midia.php', { action: 'remover_foto_pessoa', pessoa_id: pessoaId })
     if (r) await load()
@@ -260,6 +276,14 @@ export default function Times() {
 
   return (
     <div>
+      {substitutoTime && (
+        <AdicionarSubstituto
+          timeNome={substitutoTime.nome}
+          membros={substitutoTime.membros}
+          onSalvar={dados => salvarSubstituto(substitutoTime.id, dados)}
+          onFechar={() => setSubstitutoTime(null)}
+        />
+      )}
       {corte && (
         <AjusteCorteFoto
           nome={corte.nome}
@@ -482,6 +506,14 @@ export default function Times() {
                         {time.logo_origem && (
                           <span className="adm-badge adm-badge--tag" style={{ fontSize: '.66rem' }}>{time.logo_origem}</span>
                         )}
+                        <button
+                          className="adm-btn adm-btn--sm"
+                          style={{ marginLeft: 'auto' }}
+                          title="Desistência, lesão ou outro problema: registra quem entrou no time"
+                          onClick={() => setSubstitutoTime({ id: time.id, nome: time.nome, membros: time.membros.filter(m => !m.saiu_em).map(m => ({ inscricao_id: m.inscricao_id, nome: m.nome })) })}
+                        >
+                          + Substituta
+                        </button>
                       </div>
 
                       <div className="adm-dnd-member-list" style={{ marginTop: 10 }}>
@@ -527,12 +559,20 @@ export default function Times() {
                             {m.latino === 1 && (
                               <span className="adm-badge adm-badge--tag" style={{ fontSize: '.68rem' }}>Latino</span>
                             )}
-                            <span
-                              className={`adm-badge adm-badge--${m.status === 'pago' ? 'ok' : 'aguardando'}`}
-                              style={{ fontSize: '.68rem' }}
-                            >
-                              {m.status === 'pago' ? 'Pago' : 'Aguard.'}
-                            </span>
+                            {m.substituto ? (
+                              <span className="adm-badge adm-badge--tag" style={{ fontSize: '.68rem' }} title={[m.substitui_nome && `Substitui ${m.substitui_nome}`, m.substituicao_motivo].filter(Boolean).join(' · ') || undefined}>
+                                Substituta{m.substitui_nome ? ` de ${m.substitui_nome}` : ''}
+                              </span>
+                            ) : m.saiu_em ? (
+                              <span className="adm-badge adm-badge--aguardando" style={{ fontSize: '.68rem' }} title={`Saiu em ${m.saiu_em}`}>Saiu</span>
+                            ) : (
+                              <span
+                                className={`adm-badge adm-badge--${m.status === 'pago' ? 'ok' : 'aguardando'}`}
+                                style={{ fontSize: '.68rem' }}
+                              >
+                                {m.status === 'pago' ? 'Pago' : 'Aguard.'}
+                              </span>
+                            )}
                             <span className="adm-member-media-actions" onClick={e => e.stopPropagation()} draggable={false}>
                               <ImagemUploadButton label="Alterar foto" maxDim={800} onUpload={blob => uploadFotoPessoa(m.pessoa_id, blob)} />
                               {m.foto_path && (
