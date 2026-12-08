@@ -11,6 +11,7 @@ interface Payload { status: string; categorias: Record<AwardCode, AwardProjectio
 const SUBTITULOS: Record<AwardCode, string> = {
   mvp: 'Melhor Atleta em Quadra', wow: 'Atleta que Mais Evoluiu', revelacao: 'Atleta Revelação', jesse: 'Coração e Caos da Comunidade',
 }
+const NOMES_PADRAO: Record<AwardCode, string> = { mvp: 'MVP', wow: 'WOW', revelacao: 'Revelação', jesse: 'Jessé' }
 const CODIGOS: AwardCode[] = ['mvp', 'wow', 'revelacao', 'jesse']
 
 function useAwardsProjection() {
@@ -35,7 +36,7 @@ function WinnerCard({ winner, compact = false }: { winner: AwardWinner; compact?
 function Individual({ resultado, codigo }: { resultado?: AwardProjectionResult; codigo: AwardCode }) {
   const winners = resultadoVisivel(resultado)
   return <div className={`pra-individual pra-individual--${codigo}`}>
-    <header><span>Awards · 2° Pior Campeonato de Bici Polo Misto</span><h1>{resultado?.nome ?? codigo}</h1><p>{SUBTITULOS[codigo]}</p></header>
+    <header><span>Awards · 2° Pior Campeonato de Bici Polo Misto</span><h1>{resultado?.nome ?? codigo}</h1>{(!resultado || resultado.nome === NOMES_PADRAO[codigo]) && <p>{SUBTITULOS[codigo]}</p>}</header>
     {winners.length === 0 ? <div className="pra-await"><span>Resultado ainda não disponível</span><strong>Aguardando votos</strong></div> : <>
       {resultado?.empate && <div className="pra-tie" style={{ top: '33vh', bottom: 'auto' }}>Empate · {resultado.maior_quantidade} {resultado.maior_quantidade === 1 ? 'voto cada' : 'votos cada'}</div>}
       <div className={`pra-winners pra-winners--${Math.min(winners.length, 4)}`}>{winners.map(w => <WinnerCard winner={w} key={w.pessoa_id} />)}</div>

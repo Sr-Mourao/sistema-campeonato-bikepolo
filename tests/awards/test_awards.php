@@ -206,3 +206,18 @@ function test_awards_zerar_dados_remove_votos_curadorias_e_preserva_atletas(): v
     assertEqualsT('admin-reset', $config['atualizado_por'], 'reset registra o admin responsável');
     echo "OK: test_awards_zerar_dados_remove_votos_curadorias_e_preserva_atletas\n";
 }
+
+function test_awards_nomes_personalizaveis(): void
+{
+    $db = testDb();
+    assertEqualsT('MVP', awardsMetadados($db)['mvp']['nome'], 'sem personalização usa o padrão');
+    awardsSalvarNomes($db, ['mvp' => ['nome' => 'Craque do PIOR', 'descricao' => 'Quem mais brilhou'], 'jesse' => ['nome' => '', 'descricao' => '']], 'teste');
+    $meta = awardsMetadados($db);
+    assertEqualsT('Craque do PIOR', $meta['mvp']['nome'], 'nome personalizado é aplicado');
+    assertEqualsT('Quem mais brilhou', $meta['mvp']['descricao'], 'descrição personalizada é aplicada');
+    assertEqualsT('Jessé', $meta['jesse']['nome'], 'campo vazio volta ao padrão');
+    assertEqualsT('Craque do PIOR', awardsApuracao($db)['mvp']['nome'], 'apuração usa o nome personalizado');
+    try { awardsSalvarNomes($db, ['wow' => ['nome' => str_repeat('x', 61)]], 'teste'); assertTrue(false, 'nome longo deveria falhar'); }
+    catch (AwardsException $e) { assertTrue(true, 'nome longo é rejeitado'); }
+    echo "OK: test_awards_nomes_personalizaveis\n";
+}

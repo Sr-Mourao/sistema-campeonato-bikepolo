@@ -14,7 +14,7 @@ class AwardsException extends RuntimeException
     }
 }
 
-function awardsMetadados(): array
+function awardsMetadadosPadrao(): array
 {
     return [
         'mvp' => ['nome' => 'MVP', 'descricao' => 'Melhor Atleta em Quadra. Reconhece quem mais se destacou esportivamente durante o torneio.'],
@@ -22,6 +22,44 @@ function awardsMetadados(): array
         'revelacao' => ['nome' => 'Revelação', 'descricao' => 'Um atleta novo na comunidade, prioritariamente em seu primeiro torneio, que impressionou a galera.'],
         'jesse' => ['nome' => 'Jessé', 'descricao' => 'Para aquela pessoa queridona e colaborativa que melhora o torneio — com zero freio e histórias que só ela consegue criar.'],
     ];
+}
+
+/** Nomes/descrições com as personalizações salvas pelo admin (awards_config.categorias_json). */
+function awardsMetadados(?PDO $db = null): array
+{
+    $meta = awardsMetadadosPadrao();
+    if ($db === null) return $meta;
+    try {
+        $json = $db->query("SELECT categorias_json FROM awards_config WHERE id = 1")->fetchColumn();
+    } catch (Throwable $e) {
+        return $meta;
+    }
+    $custom = is_string($json) ? json_decode($json, true) : null;
+    if (!is_array($custom)) return $meta;
+    foreach ($meta as $codigo => &$item) {
+        $c = $custom[$codigo] ?? null;
+        if (!is_array($c)) continue;
+        if (trim((string)($c['nome'] ?? '')) !== '') $item['nome'] = trim((string)$c['nome']);
+        if (trim((string)($c['descricao'] ?? '')) !== '') $item['descricao'] = trim((string)$c['descricao']);
+    }
+    unset($item);
+    return $meta;
+}
+
+/** Salva nomes/descrições personalizados. Campo vazio volta ao padrão. */
+function awardsSalvarNomes(PDO $db, array $categorias, string $admin): void
+{
+    $salvar = [];
+    foreach (AWARDS_CATEGORIAS as $codigo) {
+        $c = is_array($categorias[$codigo] ?? null) ? $categorias[$codigo] : [];
+        $nome = trim((string)($c['nome'] ?? ''));
+        $descricao = trim((string)($c['descricao'] ?? ''));
+        if (mb_strlen($nome) > 60) throw new AwardsException('Nome do prêmio muito longo (máx. 60)');
+        if (mb_strlen($descricao) > 300) throw new AwardsException('Descrição muito longa (máx. 300)');
+        $salvar[$codigo] = ['nome' => $nome, 'descricao' => $descricao];
+    }
+    $db->prepare("UPDATE awards_config SET categorias_json = ?, atualizado_em = datetime('now'), atualizado_por = ? WHERE id = 1")
+        ->execute([json_encode($salvar, JSON_UNESCAPED_UNICODE), $admin]);
 }
 
 function awardsStatus(PDO $db): string
@@ -218,7 +256,7 @@ function awardsDadosAtleta(PDO $db, int $pessoaId): array
     $votos = awardsVotosPessoa($db, $pessoaId);
     $categorias = [];
     if ($status === 'aberta') {
-        foreach (awardsMetadados() as $codigo => $meta) {
+        foreach (awardsMetadados($db) as $codigo => $meta) {
             $categorias[] = array_merge(['codigo' => $codigo], $meta, [
                 'candidatos' => awardsCandidatos($db, $codigo, $pessoaId),
             ]);
@@ -336,7 +374,7 @@ function awardsZerarDados(PDO $db, string $admin): void
 function awardsApuracao(PDO $db): array
 {
     $resultado = [];
-    foreach (awardsMetadados() as $categoria => $meta) {
+    foreach (awardsMetadados($db) as $categoria => $meta) {
         $candidatos = awardsCandidatos($db, $categoria);
         $stmt = $db->prepare("SELECT candidato_pessoa_id, COUNT(*) AS votos FROM awards_votos WHERE categoria = ? GROUP BY candidato_pessoa_id");
         $stmt->execute([$categoria]);
@@ -389,6 +427,8 @@ function awardsPainelAdmin(PDO $db): array
     $votaram = count(array_filter($participacao, static fn(array $p): bool => $p['status'] === 'votou'));
     return [
         'status' => awardsStatus($db),
+        'metadados' => awardsMetadados($db),
+        'metadados_padrao' => awardsMetadadosPadrao(),
         'atletas' => $atletas,
         'curadoria' => [
             'revelacao' => awardsIdsCurados($db, 'revelacao'),

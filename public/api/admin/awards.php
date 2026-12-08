@@ -44,6 +44,8 @@ try {
             throw new AwardsException('Confirmação inválida para zerar os Awards');
         }
         awardsZerarDados($db, $admin);
+    } elseif ($acao === 'salvar_nomes') {
+        awardsSalvarNomes($db, is_array($body['categorias'] ?? null) ? $body['categorias'] : [], $admin);
     } elseif ($acao === 'salvar_mtnb') {
         awardsMtnbSalvar($db, $body, $admin);
     } elseif ($acao === 'excluir_mtnb') {
