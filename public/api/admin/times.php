@@ -2,6 +2,7 @@
 require_once __DIR__ . '/middleware.php';
 require_once __DIR__ . '/../midia/lib.php';
 require_once __DIR__ . '/pessoas_lib.php';
+require_once __DIR__ . '/substitutos_lib.php';
 adminGuard();
 
 $db     = getDb();
@@ -11,13 +12,13 @@ if ($method === 'GET') {
     $stmt = $db->query("
         SELECT
             t.id, t.nome, t.categoria, t.codigo, t.logo_path, t.logo_origem, t.logo_atualizado_em, t.criado_em,
-            COUNT(DISTINCT i.id) AS num_membros,
+            COUNT(DISTINCT CASE WHEN mt.saiu_em IS NULL THEN i.id END) AS num_membros,
             SUM(CASE WHEN p.nacionalidade != 'brasileire' THEN 1 ELSE 0 END) AS num_estrangeiros,
             SUM(CASE WHEN i.latino = 1 THEN 1 ELSE 0 END) AS num_latinos
         FROM times t
         LEFT JOIN membros_time mt ON mt.time_id = t.id
         LEFT JOIN inscricoes i ON i.id = mt.inscricao_id AND i.status != 'cancelado'
-        LEFT JOIN pessoas p ON p.id = i.pessoa_id
+        LEFT JOIN pessoas p ON p.id = i.pessoa_id AND mt.saiu_em IS NULL
         GROUP BY t.id
         ORDER BY t.categoria, t.nome
     ");
@@ -27,6 +28,8 @@ if ($method === 'GET') {
         $stmt2 = $db->prepare("
             SELECT p.id AS pessoa_id, p.nome, p.nacionalidade, p.foto_path, p.foto_origem, p.foto_atualizado_em,
                    i.latino, i.status, i.id AS inscricao_id,
+                   mt.substituto, mt.saiu_em, mt.substituicao_motivo,
+                   (SELECT ps.nome FROM inscricoes isub JOIN pessoas ps ON ps.id = isub.pessoa_id WHERE isub.id = mt.substitui_inscricao_id) AS substitui_nome,
                    (SELECT GROUP_CONCAT(ic.categoria, ', ')
                     FROM inscricao_categorias ic WHERE ic.inscricao_id = i.id) AS categorias
             FROM membros_time mt
@@ -121,6 +124,19 @@ if ($method === 'POST') {
         respond(['ok' => true, 'pessoa_id' => $pessoaId, 'nome' => $nome]);
     }
 
+    if ($action === 'adicionar_substituto') {
+        $subst = $body['substitui_inscricao_id'] ?? null;
+        try {
+            $r = adicionarSubstituto($db, (int)($body['time_id'] ?? 0), (string)($body['nome'] ?? ''), (string)($body['email'] ?? ''),
+                $subst !== null && $subst !== '' ? (int)$subst : null, (string)($body['motivo'] ?? ''));
+        } catch (InvalidArgumentException $e) {
+            respondError($e->getMessage(), 400);
+        } catch (RuntimeException $e) {
+            respondError($e->getMessage(), 404);
+        }
+        respond(['ok' => true] + $r);
+    }
+
     if ($action === 'mover') {
         $inscricao_id = (int)($body['inscricao_id'] ?? 0);
         $de_time_id   = ($body['de_time_id']   !== null && $body['de_time_id']   !== '') ? (int)$body['de_time_id']   : null;
@@ -147,7 +163,7 @@ if ($method === 'POST') {
                 SELECT COUNT(mt.id) AS cnt
                 FROM membros_time mt
                 JOIN inscricoes i ON i.id = mt.inscricao_id AND i.status != 'cancelado'
-                WHERE mt.time_id = ?
+                WHERE mt.time_id = ? AND mt.saiu_em IS NULL
             ");
             $stmt->execute([$para_time_id]);
             if ((int)$stmt->fetchColumn() >= $limite) respondError('Time já está completo', 400);

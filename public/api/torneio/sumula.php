@@ -262,9 +262,13 @@ function getElencoPartida(PDO $db, int $torneioId, int $jogoId): array {
         JOIN inscricoes i ON i.id = mt.inscricao_id AND i.status != 'cancelado'
         JOIN pessoas p ON p.id = i.pessoa_id
         WHERE mt.time_id IN (?, ?)
+          -- quem saiu do time (substituída) só aparece se tiver lance nesta partida
+          AND (mt.saiu_em IS NULL
+               OR EXISTS (SELECT 1 FROM torneio_eventos_gol g WHERE g.jogo_id = ? AND g.membro_id = mt.id)
+               OR EXISTS (SELECT 1 FROM torneio_eventos_falta f WHERE f.jogo_id = ? AND f.membro_id = mt.id))
         ORDER BY p.nome
     ");
-    $stmtElenco->execute([$jogo['time_a_id'], $jogo['time_b_id']]);
+    $stmtElenco->execute([$jogo['time_a_id'], $jogo['time_b_id'], $jogoId, $jogoId]);
     $elenco = $stmtElenco->fetchAll();
     // Foto (URL local com cache-bust) para a mesa de streaming mostrar no gol.
     foreach ($elenco as &$m) {
