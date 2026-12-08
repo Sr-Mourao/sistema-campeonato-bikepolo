@@ -42,8 +42,8 @@ export default function TorneioOverlayCamisetas({ formato = 'tela' }: { formato?
         <section className="cm-rodape" aria-label="Camisetas oficiais na lojinha">
           <img className="cm-rodape-estrela" src="/identidade/estrelas/estrela-01.svg" alt="" aria-hidden="true" />
           <div className="cm-rodape-camisetas" aria-hidden="true">
-            <img src="/imgs/lojinha/camiseta-preta.png" alt="" />
-            <img src="/imgs/lojinha/camiseta-rosa.webp" alt="" />
+            <img src="/identidade/lojinha/camiseta-preta.png" alt="" />
+            <img src="/identidade/lojinha/camiseta-rosa.webp" alt="" />
           </div>
           <div className="cm-rodape-texto">
             <span>Lojinha oficial</span>
@@ -72,8 +72,8 @@ export default function TorneioOverlayCamisetas({ formato = 'tela' }: { formato?
         <section className="cm-moldura" aria-label="Camisetas oficiais na lojinha">
 
           <div className="cm-camisetas" aria-hidden="true">
-            <img className="cm-camiseta cm-camiseta--preta" src="/imgs/lojinha/camiseta-preta.png" alt="" />
-            <img className="cm-camiseta cm-camiseta--rosa" src="/imgs/lojinha/camiseta-rosa.webp" alt="" />
+            <img className="cm-camiseta cm-camiseta--preta" src="/identidade/lojinha/camiseta-preta.png" alt="" />
+            <img className="cm-camiseta cm-camiseta--rosa" src="/identidade/lojinha/camiseta-rosa.webp" alt="" />
           </div>
 
           <div className="cm-texto">
