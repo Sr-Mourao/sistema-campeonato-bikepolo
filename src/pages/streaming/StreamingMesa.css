@@ -1005,3 +1005,17 @@
 .stm-golfinal-lance { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; font-size: 18px; }
 .stm-golfinal-placar { font-size: 16px; opacity: .85; }
 .stm-golfinal-placar b { font-size: 22px; margin: 0 6px; }
+
+/* ─── Modo árbitro: só o essencial + barra fixa no rodapé ─── */
+.role-mesa .stm-nao-arbitro { display: none !important; }
+.role-mesa.stm-page { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+.stm-arbitro-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 150;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 8px;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  background: rgba(10, 10, 18, 0.94); backdrop-filter: blur(8px);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.stm-arbitro-bar .stm-btn { min-height: 60px; font-size: 17px; font-weight: 800; padding: 0 16px; }
+.stm-arbitro-bar .stm-arbitro-clock { font-size: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.stm-arbitro-bar .stm-arbitro-clock b { font-variant-numeric: tabular-nums; font-size: 22px; opacity: .9; }
