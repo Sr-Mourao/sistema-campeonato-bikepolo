@@ -69,6 +69,10 @@ export default function Chaves({ torneio, onChange }: Props) {
   async function simularProximaDouble() {
     const proxima = double.find(j => j.codigo === torneio.jogo_destaque_codigo && j.time_a_id != null && j.time_b_id != null && j.status === 'agendado')
     if (!proxima) return
+    if (!window.confirm(
+      `🧪 SIMULAÇÃO PARA TESTE\n\nIsto vai inventar um placar aleatório para a partida ${proxima.codigo} e encerrá-la, como se tivesse sido disputada.\n\n`
+      + 'Use só para testar o sistema. Não use em jogos de verdade.\n\nSimular mesmo assim?',
+    )) return
     setAcaoEmCurso(true)
     await torneioApi.simularPartida(torneio.id, proxima.id)
     setAcaoEmCurso(false)
@@ -95,7 +99,7 @@ export default function Chaves({ torneio, onChange }: Props) {
 
       {temDouble && (
         <>
-          {double.some(j => j.codigo === torneio.jogo_destaque_codigo && j.status === 'agendado' && j.time_a_id != null && j.time_b_id != null) && <button className="adm-btn-primary" style={{marginBottom:16}} disabled={acaoEmCurso} onClick={simularProximaDouble}>SIMULAR PRÓXIMA PARTIDA · ORDEM OPERACIONAL</button>}
+          {double.some(j => j.codigo === torneio.jogo_destaque_codigo && j.status === 'agendado' && j.time_a_id != null && j.time_b_id != null) && <button className="adm-btn-primary" style={{marginBottom:16}} disabled={acaoEmCurso} onClick={simularProximaDouble}>🧪 TESTE · SIMULAR PRÓXIMA PARTIDA · ORDEM OPERACIONAL</button>}
           <div className="adm-card" style={{ marginBottom: 16 }}>
             <h3>Double Elimination — Chave A / Winners</h3>
             <ResponsiveBracket cols={winCols} lista={double} onSelect={abrirSumula} />

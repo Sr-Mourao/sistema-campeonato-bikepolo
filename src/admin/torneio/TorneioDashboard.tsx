@@ -132,6 +132,11 @@ export default function TorneioDashboard({ torneio, onChange }: Props) {
     if (!slotAtual?.fase) return
     const jogoComFase = (jogos ?? []).find(j => !j.is_bye)
     if (!jogoComFase) return
+    const alvo = roundRobin ? `os ${jogosPorRodada(formato)} jogos da próxima rodada` : 'todas as partidas pendentes desta fase'
+    if (!window.confirm(
+      `🧪 SIMULAÇÃO PARA TESTE\n\nIsto vai inventar placares aleatórios para ${alvo} e encerrar esses jogos, como se tivessem sido disputados.\n\n`
+      + 'Use só para testar o sistema. Não use em jogos de verdade: os placares simulados entram na classificação.\n\nSimular mesmo assim?',
+    )) return
     setAcaoEmCurso(true); setErro(''); setSimulacaoLog([])
     const r = await torneioApi.simularPartidasPendentes(torneio.id, jogoComFase.fase_id)
     setAcaoEmCurso(false)
@@ -236,7 +241,7 @@ export default function TorneioDashboard({ torneio, onChange }: Props) {
       {/* Ações administrativas — sempre agem sobre a rodada VISTA (simular) ou sobre o estado real do torneio (gerar/fechar) */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {slotAtual?.fase && temPendentes && (
-          <button className="adm-btn-primary" disabled={acaoEmCurso} onClick={simularPendentes}>{roundRobin ? `SIMULAR PRÓXIMA RODADA · ${jogosPorRodada(formato)} JOGOS` : 'SIMULAR PARTIDAS PENDENTES'}</button>
+          <button className="adm-btn-primary" disabled={acaoEmCurso} onClick={simularPendentes}>{roundRobin ? `🧪 TESTE · SIMULAR PRÓXIMA RODADA · ${jogosPorRodada(formato)} JOGOS` : '🧪 TESTE · SIMULAR PARTIDAS PENDENTES'}</button>
         )}
 
         {roundRobin && roundRobinFases.length === 0 && (
