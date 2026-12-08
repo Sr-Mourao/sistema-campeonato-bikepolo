@@ -634,6 +634,7 @@ function initSchema(PDO $pdo): void {
 
     foreach ([
         "ALTER TABLE torneios ADD COLUMN formato TEXT",
+        "ALTER TABLE awards_config ADD COLUMN categorias_json TEXT",
         "ALTER TABLE pagamentos ADD COLUMN tipo TEXT DEFAULT 'inscricao'",
         "ALTER TABLE pagamentos ADD COLUMN itens_json TEXT",
         "ALTER TABLE pagamentos ADD COLUMN checkout_token TEXT",
