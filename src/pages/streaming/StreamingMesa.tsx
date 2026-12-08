@@ -112,6 +112,24 @@ export default function StreamingMesa() {
   const [activeTab, setActiveTab] = useState<'teams' | 'games' | 'results' | 'settings'>('teams')
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const [previewSize, setPreviewSize] = useState<'large' | 'small' | 'off'>('large')
+  // Tela cheia: esconde barras do navegador (celular do árbitro, notebook da live)
+  // iPhone/Safari não tem API de vibração: esconde o botão para não prometer o que não acontece
+  const podeVibrar = typeof navigator !== 'undefined' && 'vibrate' in navigator
+  const [telaCheia, setTelaCheia] = useState(() => typeof document !== 'undefined' && Boolean(document.fullscreenElement))
+  useEffect(() => {
+    const aoMudar = () => setTelaCheia(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', aoMudar)
+    return () => document.removeEventListener('fullscreenchange', aoMudar)
+  }, [])
+  const alternarTelaCheia = () => {
+    if (document.fullscreenElement) { void document.exitFullscreen(); return }
+    const el = document.documentElement
+    if (!el.requestFullscreen) {
+      showToast('Este navegador não tem tela cheia. No iPhone: Compartilhar → Adicionar à Tela de Início.')
+      return
+    }
+    el.requestFullscreen().catch(() => showToast('Não foi possível entrar em tela cheia'))
+  }
 
   // Modais
   const [pickerSide, setPickerSide] = useState<'a' | 'b' | null>(null)
@@ -720,7 +738,7 @@ export default function StreamingMesa() {
         <span className={`stm-status-badge ${serverOnline ? 'ok' : 'off'}`}>
           {serverOnline ? '● Servidor Conectado' : '○ Sincronização Local'}
         </span>
-        <span className="stm-origin" title="Endereço em que esta mesa está operando">
+        <span className="stm-origin stm-nao-arbitro" title="Endereço em que esta mesa está operando">
           {window.location.origin}
         </span>
 
@@ -731,11 +749,20 @@ export default function StreamingMesa() {
             href="/streaming/overlay"
             target="_blank"
             rel="noreferrer"
-            className="stm-btn mini"
+            className="stm-btn mini stm-nao-arbitro"
             title="Abrir Overlay 1080p para OBS"
           >
             Overlay OBS 1080p ↗
           </a>
+          <button
+            type="button"
+            className={`stm-btn mini ${telaCheia ? 'on' : ''}`}
+            aria-pressed={telaCheia}
+            title="Tela cheia (esconde as barras do navegador)"
+            onClick={alternarTelaCheia}
+          >
+            {telaCheia ? '✕ Sair da tela cheia' : '⛶ Tela cheia'}
+          </button>
           {/* Modo da tela: cada função vê só o que precisa */}
           <div className="stm-modes" role="group" aria-label="Modo da mesa">
             {([
@@ -760,7 +787,7 @@ export default function StreamingMesa() {
 
           <button
             type="button"
-            className="stm-btn mini"
+            className="stm-btn mini stm-nao-arbitro"
             onClick={() => setPreviewSize(p => (p === 'large' ? 'small' : p === 'small' ? 'off' : 'large'))}
           >
             Prévia: {previewSize === 'large' ? 'Grande' : previewSize === 'small' ? 'Faixa' : 'Oculta'}
@@ -798,7 +825,7 @@ export default function StreamingMesa() {
             <div style={{ display: 'flex', gap: 6 }}>
               <button
                 type="button"
-                className={`stm-btn mini ${state.hidden ? 'danger' : ''}`}
+                className={`stm-btn mini stm-nao-arbitro ${state.hidden ? 'danger' : ''}`}
                 onClick={() => setHidden(!state.hidden)}
               >
                 {state.hidden ? 'Placar Oculto' : 'Esconder Placar'}
@@ -1004,10 +1031,10 @@ export default function StreamingMesa() {
                 <button type="button" className={`stm-btn mini ${alertas.som ? 'on' : ''}`} aria-pressed={alertas.som} onClick={() => alternarAlerta('som')}>
                   {alertas.som ? '🔊' : '🔇'} Som
                 </button>
-                <button type="button" className={`stm-btn mini ${alertas.vibrar ? 'on' : ''}`} aria-pressed={alertas.vibrar} onClick={() => alternarAlerta('vibrar')}>
+                {podeVibrar && <button type="button" className={`stm-btn mini ${alertas.vibrar ? 'on' : ''}`} aria-pressed={alertas.vibrar} onClick={() => alternarAlerta('vibrar')}>
                   📳 Vibrar
-                </button>
-                <button type="button" className="stm-btn mini" disabled={!alertasLigados} title="Toca um aviso agora para conferir o volume e a vibração" onClick={() => { prepararAudio(); dispararAlerta('um-minuto', alertas) }}>
+                </button>}
+                <button type="button" className="stm-btn mini" disabled={!alertasLigados} title={podeVibrar ? 'Toca um aviso agora para conferir o volume e a vibração' : 'Toca um aviso agora. Este aparelho não vibra pelo navegador (iPhone); confira se o volume está alto.'} onClick={() => { prepararAudio(); dispararAlerta('um-minuto', alertas) }}>
                   ▶ Testar
                 </button>
               </div>
@@ -1229,8 +1256,8 @@ export default function StreamingMesa() {
           </div>
 
           {/* Rótulo e Próximo Jogo */}
-          <div className="stm-label-row" style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 12 }}>
-            <label style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
+          <div className={`stm-label-row ${state.tournament ? 'stm-nao-arbitro' : ''}`} style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 12 }}>
+            <label className="stm-nao-arbitro" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
               Rótulo do jogo (ex.: Semifinal · Jogo 2)
               <input
                 type="text"

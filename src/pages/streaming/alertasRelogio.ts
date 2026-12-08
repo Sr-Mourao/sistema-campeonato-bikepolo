@@ -1,6 +1,7 @@
 // Alertas do relógio na mesa (som e/ou vibração): faltando 2 minutos, 1 minuto, 30 segundos
 // e a cada segundo dos 10 finais. Cada aparelho liga/desliga os seus (localStorage).
-// O iPhone não vibra pelo navegador; lá só o som funciona.
+// O iPhone não vibra pelo navegador (o Safari não tem a API de vibração); lá só o som funciona.
+// Padrão: som e vibração LIGADOS até o aparelho desligar.
 
 export type AlertaRelogio = 'dois-minutos' | 'um-minuto' | 'trinta-segundos' | 'contagem' | 'fim'
 
@@ -11,9 +12,9 @@ export const ALERTAS_KEY = 'polo.mesa.alertas.v1'
 export function lerPreferenciasAlerta(storage: Pick<Storage, 'getItem'> | null): PreferenciasAlerta {
   try {
     const p = JSON.parse(storage?.getItem(ALERTAS_KEY) ?? 'null') as Partial<PreferenciasAlerta> | null
-    return { som: p?.som === true, vibrar: p?.vibrar === true }
+    return { som: p?.som !== false, vibrar: p?.vibrar !== false }
   } catch {
-    return { som: false, vibrar: false }
+    return { som: true, vibrar: true }
   }
 }
 
@@ -46,8 +47,19 @@ export function prepararAudio() {
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     if (!Ctx) return
-    audio ??= new Ctx()
-    if (audio.state === 'suspended') void audio.resume()
+    // iPhone: sem isto o Web Audio fica mudo com a chave de silencioso ligada (Safari 16.4+)
+    const sessao = (navigator as unknown as { audioSession?: { type: string } }).audioSession
+    if (sessao) { try { sessao.type = 'playback' } catch { /* ignorado */ } }
+    if (!audio) {
+      audio = new Ctx()
+      // iOS só libera o áudio depois de tocar algo dentro do toque: um buffer mudo resolve
+      const mudo = audio.createBuffer(1, 1, 22050)
+      const fonte = audio.createBufferSource()
+      fonte.buffer = mudo
+      fonte.connect(audio.destination)
+      fonte.start(0)
+    }
+    if (audio.state !== 'running') void audio.resume()
   } catch { /* sem áudio neste navegador */ }
 }
 
@@ -58,7 +70,14 @@ export function dispararAlerta(alerta: AlertaRelogio, pref: PreferenciasAlerta) 
   }
   if (!pref.som) return
   prepararAudio()
-  if (!audio) return
+  const ctx = audio
+  if (!ctx) return
+  // Espera o áudio acordar (iPhone) antes de agendar os bipes
+  if (ctx.state !== 'running') { void ctx.resume().then(() => tocarBipes(ctx, p)).catch(() => { /* bloqueado */ }); return }
+  tocarBipes(ctx, p)
+}
+
+function tocarBipes(audio: AudioContext, p: { bipes: number[]; hz: number }) {
   let t = audio.currentTime + 0.01
   for (const ms of p.bipes) {
     const osc = audio.createOscillator()
