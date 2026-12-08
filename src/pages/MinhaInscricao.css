@@ -1068,3 +1068,16 @@
 .atl-alim-opt-desc  { font-size: 10px; color: rgba(255,255,255,0.38); }
 .atl-alim-opt--active .atl-alim-opt-desc { color: rgba(255,255,255,0.55); }
 .atl-alim-opt-price { font-size: 12px; font-weight: 800; color: var(--atl-orange); }
+
+/* ─── IDV: painéis roxos sobre o bege (mesmo padrão da Carteira) ─── */
+.atl-card { background: var(--pal-purple-d60); border-color: color-mix(in srgb, var(--pal-white) 9.4%, transparent); border-radius: 16px; box-shadow: 0 14px 40px color-mix(in srgb, var(--pal-purple-d15) 22%, transparent); }
+a.atl-card { color: var(--pal-white); }
+.atl-auth { min-height: auto; max-width: 460px; margin: 7vh auto 0; padding: 34px 28px; background: var(--pal-purple-d60); border: 1px solid color-mix(in srgb, var(--pal-white) 9.4%, transparent); border-radius: 24px; box-shadow: 0 22px 60px color-mix(in srgb, var(--pal-purple-d15) 33%, transparent); }
+.atl-auth-sub { color: var(--pal-purple-l20); }
+.atl-auth-input { background: var(--pal-purple-d30); border-color: color-mix(in srgb, var(--pal-white) 18.8%, transparent); }
+.atl-auth-btn { color: var(--pal-purple-d50); }
+.atl-auth-btn:disabled { background: color-mix(in srgb, var(--pal-white) 14%, transparent); color: var(--pal-purple-l20); }
+.atl-info-label { color: var(--pal-purple-l20); }
+.atl-greeting-name { color: var(--pal-purple-d50); }
+.atl-greeting-sub { color: var(--pal-purple-d20); }
+.atl-greeting-eyebrow { color: var(--pal-purple); }
