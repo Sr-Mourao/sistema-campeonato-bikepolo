@@ -152,7 +152,8 @@ export default function StreamingMesa() {
 
   // Confirmação antes de excluir/anular lances
   // typeWord: ação grave, só libera o botão depois de digitar a palavra
-  const [confirmDlg, setConfirmDlg] = useState<{ title: string; msg: string; yes?: string; typeWord?: string; onYes: () => void } | null>(null)
+  // tom: 'danger' (vermelho) para ações destrutivas; 'primary' para seguir uma ação comum. no: rótulo do botão que desiste
+  const [confirmDlg, setConfirmDlg] = useState<{ title: string; msg: string; yes?: string; no?: string; tom?: 'danger' | 'primary'; typeWord?: string; onYes: () => void } | null>(null)
   const [confirmTyped, setConfirmTyped] = useState('')
   const askRestartMatch = () => {
     setConfirmTyped('')
@@ -571,8 +572,10 @@ export default function StreamingMesa() {
     if (relogioRodando) { acao(); return }
     setConfirmDlg({
       title: '⏸ Relógio pausado',
-      msg: `O relógio está parado. Lançar ${rotulo} mesmo assim?`,
+      msg: `O relógio está parado. Lançar ${rotulo} mesmo assim? Confira se o relógio não devia estar rodando.`,
       yes: 'Lançar mesmo assim',
+      no: 'Cancelar',
+      tom: 'primary',
       onYes: acao,
     })
   }, [relogioRodando])
@@ -2376,11 +2379,11 @@ export default function StreamingMesa() {
             )}
             <div className="stm-confirm-actions">
               <button type="button" className="stm-btn" autoFocus onClick={() => setConfirmDlg(null)}>
-                Manter
+                {confirmDlg.no ?? 'Manter'}
               </button>
               <button
                 type="button"
-                className="stm-btn danger"
+                className={`stm-btn ${confirmDlg.tom === 'primary' ? 'primary' : 'danger'}`}
                 disabled={!!confirmDlg.typeWord && confirmTyped.trim().toUpperCase() !== confirmDlg.typeWord}
                 onClick={() => {
                   confirmDlg.onYes()
