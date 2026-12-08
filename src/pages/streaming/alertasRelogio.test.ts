@@ -20,9 +20,9 @@ describe('alertas do relógio da mesa', () => {
     expect(alertaEntre(100, 1080)).toBeNull()
     expect(alertaEntre(1080, 120)).toBeNull()
   })
-  it('preferências começam desligadas e toleram lixo', () => {
-    expect(lerPreferenciasAlerta(null)).toEqual({ som: false, vibrar: false })
-    expect(lerPreferenciasAlerta({ getItem: () => '{x' })).toEqual({ som: false, vibrar: false })
-    expect(lerPreferenciasAlerta({ getItem: () => '{"som":true}' })).toEqual({ som: true, vibrar: false })
+  it('preferências começam ligadas e toleram lixo', () => {
+    expect(lerPreferenciasAlerta(null)).toEqual({ som: true, vibrar: true })
+    expect(lerPreferenciasAlerta({ getItem: () => '{x' })).toEqual({ som: true, vibrar: true })
+    expect(lerPreferenciasAlerta({ getItem: () => '{"som":true,"vibrar":false}' })).toEqual({ som: true, vibrar: false })
   })
 })

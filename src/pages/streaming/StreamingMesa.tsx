@@ -113,6 +113,8 @@ export default function StreamingMesa() {
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const [previewSize, setPreviewSize] = useState<'large' | 'small' | 'off'>('large')
   // Tela cheia: esconde barras do navegador (celular do árbitro, notebook da live)
+  // iPhone/Safari não tem API de vibração: esconde o botão para não prometer o que não acontece
+  const podeVibrar = typeof navigator !== 'undefined' && 'vibrate' in navigator
   const [telaCheia, setTelaCheia] = useState(() => typeof document !== 'undefined' && Boolean(document.fullscreenElement))
   useEffect(() => {
     const aoMudar = () => setTelaCheia(Boolean(document.fullscreenElement))
@@ -1029,10 +1031,10 @@ export default function StreamingMesa() {
                 <button type="button" className={`stm-btn mini ${alertas.som ? 'on' : ''}`} aria-pressed={alertas.som} onClick={() => alternarAlerta('som')}>
                   {alertas.som ? '🔊' : '🔇'} Som
                 </button>
-                <button type="button" className={`stm-btn mini ${alertas.vibrar ? 'on' : ''}`} aria-pressed={alertas.vibrar} onClick={() => alternarAlerta('vibrar')}>
+                {podeVibrar && <button type="button" className={`stm-btn mini ${alertas.vibrar ? 'on' : ''}`} aria-pressed={alertas.vibrar} onClick={() => alternarAlerta('vibrar')}>
                   📳 Vibrar
-                </button>
-                <button type="button" className="stm-btn mini" disabled={!alertasLigados} title="Toca um aviso agora para conferir o volume e a vibração" onClick={() => { prepararAudio(); dispararAlerta('um-minuto', alertas) }}>
+                </button>}
+                <button type="button" className="stm-btn mini" disabled={!alertasLigados} title={podeVibrar ? 'Toca um aviso agora para conferir o volume e a vibração' : 'Toca um aviso agora. Este aparelho não vibra pelo navegador (iPhone); confira se o volume está alto.'} onClick={() => { prepararAudio(); dispararAlerta('um-minuto', alertas) }}>
                   ▶ Testar
                 </button>
               </div>
@@ -1254,7 +1256,7 @@ export default function StreamingMesa() {
           </div>
 
           {/* Rótulo e Próximo Jogo */}
-          <div className="stm-label-row" style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 12 }}>
+          <div className={`stm-label-row ${state.tournament ? 'stm-nao-arbitro' : ''}`} style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 12 }}>
             <label className="stm-nao-arbitro" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
               Rótulo do jogo (ex.: Semifinal · Jogo 2)
               <input
@@ -2590,22 +2592,6 @@ export default function StreamingMesa() {
           </div>
         )
       })()}
-
-      {/* Árbitro: o essencial sempre na tela, sem rolar */}
-      {device.role === 'mesa' && (
-        <nav className="stm-arbitro-bar" aria-label="Controles rápidos do árbitro">
-          <button type="button" className="stm-btn" onClick={() => undo()} title="Desfazer a última ação">↶ Desfazer</button>
-          <button
-            type="button"
-            className={`stm-btn primary stm-arbitro-clock ${state.clock.running ? 'on' : ''}`}
-            disabled={!podeOperarJogo}
-            onClick={() => { prepararAudio(); toggleClock() }}
-          >
-            {state.clock.running ? '⏸ Pausar' : '▶ Iniciar'} <b>{clockText}</b>
-          </button>
-          <button type="button" className="stm-btn" onClick={alternarTelaCheia} aria-pressed={telaCheia} title="Tela cheia">{telaCheia ? '✕' : '⛶'}</button>
-        </nav>
-      )}
 
       {/* Toast Notification */}
       {toastMessage && <div className="stm-toast">{toastMessage}</div>}
