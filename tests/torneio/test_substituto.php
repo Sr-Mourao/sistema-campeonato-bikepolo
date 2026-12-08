@@ -37,3 +37,23 @@ function test_substituta_rejeita_nome_vazio_e_pessoa_repetida(): void {
     assertEqualsT('Esta pessoa já está no time.', $erro, 'Mesma pessoa (e-mail) não entra duas vezes');
     echo "OK: test_substituta_rejeita_nome_vazio_e_pessoa_repetida\n";
 }
+
+function test_substituto_reaproveita_pessoa_ja_inscrita(): void
+{
+    $db = testDb();
+    $db->exec("INSERT INTO times (nome, categoria, codigo) VALUES ('Lobas', 'misto', 'LOB9')");
+    $timeId = (int)$db->lastInsertId();
+    $db->prepare("INSERT INTO pessoas (nome, email) VALUES (?, ?)")->execute(['Inscrita Livre', 'livre@teste.test']);
+    $pessoaId = (int)$db->lastInsertId();
+    $db->prepare("INSERT INTO inscricoes (pessoa_id, status, tipo_participacao) VALUES (?, 'pago', 'atleta')")->execute([$pessoaId]);
+    $inscricaoId = (int)$db->lastInsertId();
+    $antes = (int)$db->query("SELECT COUNT(*) FROM inscricoes")->fetchColumn();
+
+    $r = adicionarSubstituto($db, $timeId, '', '', null, 'lesão', $inscricaoId);
+    assertEqualsT($inscricaoId, $r['inscricao_id'], 'usa a inscrição que já existia');
+    assertEqualsT($pessoaId, $r['pessoa_id'], 'usa a pessoa que já existia');
+    assertEqualsT($antes, (int)$db->query("SELECT COUNT(*) FROM inscricoes")->fetchColumn(), 'não cria inscrição nova');
+    try { adicionarSubstituto($db, $timeId, '', '', null, '', $inscricaoId); assertTrue(false, 'repetir deveria falhar'); }
+    catch (InvalidArgumentException $e) { assertTrue(true, 'não entra duas vezes no mesmo time'); }
+    echo "OK: test_substituto_reaproveita_pessoa_ja_inscrita\n";
+}
