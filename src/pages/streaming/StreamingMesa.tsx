@@ -3,6 +3,7 @@ import { useStreamingSync } from '../../hooks/useStreamingSync'
 import {
   PALETTE_STREAMING,
   calculateElapsed,
+  timeIdDoLance,
   SIMULATION_TEAMS,
   getClockDisplayText,
   mesaTemTimes,
@@ -189,7 +190,26 @@ export default function StreamingMesa() {
     return () => { cancelado = true }
   }, [vinculoJogo, setTeam])
 
-  const loadGameIntoMesa = async (torneioId: number, torneioNome: string, jogo: Jogo) => {
+  // Proteção contra perda de dados: trocar de partida ou de time com jogo em andamento
+  // (lances, pausas ou relógio já rodado) apaga a partida atual da mesa. Pergunta antes.
+  const protegerTroca = (acao: string, executar: () => void) => {
+    const lances = state.events.length
+    const rodou = calculateElapsed(state.clock, clockOffset) > 0
+    if (!lances && !rodou) { executar(); return }
+    setConfirmTyped('')
+    setConfirmDlg({
+      title: '⚠ Você vai perder as informações da partida atual',
+      msg: `${state.a.name} ${state.a.score} x ${state.b.score} ${state.b.name} · ${lances} lance${lances === 1 ? '' : 's'} · relógio em ${clockText}. `
+        + `${acao} apaga esses dados da mesa${state.tournament ? ' e eles ainda não foram enviados para a súmula (use "Finalizar" para salvar)' : ''}.`,
+      yes: 'Trocar mesmo assim',
+      onYes: executar,
+    })
+  }
+
+  const loadGameIntoMesa = (torneioId: number, torneioNome: string, jogo: Jogo) =>
+    protegerTroca(`Carregar a partida ${jogo.codigo}`, () => { void carregarJogoNaMesa(torneioId, torneioNome, jogo) })
+
+  const carregarJogoNaMesa = async (torneioId: number, torneioNome: string, jogo: Jogo) => {
     setLoadingTournament(true)
     try {
       const sumulaData = await torneioApi.sumula(torneioId, jogo.id)
@@ -300,7 +320,7 @@ export default function StreamingMesa() {
         return
       }
 
-      await loadGameIntoMesa(activeT.id, activeT.nome, targetJogo)
+      loadGameIntoMesa(activeT.id, activeT.nome, targetJogo)
     } catch (err) {
       showToast('Erro ao buscar próxima partida: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
@@ -332,7 +352,7 @@ export default function StreamingMesa() {
       // 1. Enviar gols
       for (const ev of state.events) {
         if (ev.type === 'goal' && !ev.fxPending) {
-          const teamId = ev.side === 'a' ? tourney.timeAId : tourney.timeBId
+          const teamId = timeIdDoLance(ev, tourney)
           const tipo: TipoGol = ev.own ? 'gol_contra' : (ev.membroId ? 'normal' : 'sem_autoria')
           const minuto = Math.max(1, Math.floor((ev.gt || 0) / 60000) + 1)
           await torneioApi.registrarGol(
@@ -349,7 +369,7 @@ export default function StreamingMesa() {
       // 2. Enviar faltas que tenham membro_id
       for (const ev of state.events) {
         if (ev.type === 'foul' && !ev.fxPending) {
-          const teamId = ev.side === 'a' ? tourney.timeAId : tourney.timeBId
+          const teamId = timeIdDoLance(ev, tourney)
           if (ev.membroId) {
             await torneioApi.registrarFalta(
               tourney.torneioId,
@@ -408,12 +428,11 @@ export default function StreamingMesa() {
   })
   const askSwapSides = () => setConfirmDlg({
     title: 'Inverter os lados?',
-    msg: `${state.b.name} passa para a esquerda e ${state.a.name} para a direita, na mesa e no overlay.`,
+    msg: `${state.b.name} passa para a esquerda e ${state.a.name} para a direita, na mesa e no overlay. Cada time leva junto o seu placar, faltas e pausas.`,
     yes: 'Sim, inverter',
     onYes: swapSides,
   })
   // Algum modal aberto: atalhos de teclado ficam desligados
-  const modalOpen = !!(attrPrompt || confirmDlg || pickerSide || showDeviceModal || showMatchPicker || showFinalizeModal)
 
   const evLabel = (ev: { type: string; own?: boolean; pauseKind?: string }) =>
     ev.type === 'goal' ? (ev.own ? 'Gol contra' : 'Gol') : ev.type === 'pause' ? (ev.pauseKind === 'mech' ? 'Pausa mecânica' : 'Pausa técnica') : 'Falta'
@@ -487,7 +506,7 @@ export default function StreamingMesa() {
   // Só na mesa: há quanto tempo o jogo está parado
   const pausedFor = pausedForText(state.clock, clockOffset) // re-render a cada 250 ms pelo clockTick
 
-  // Alertas de som/vibração do relógio (2 min, 30 s e os 10 s finais), por aparelho
+  // Alertas de som/vibração do relógio (2 min, 1 min, 30 s e os 10 s finais), por aparelho
   const [alertas, setAlertas] = useState<PreferenciasAlerta>(() => lerPreferenciasAlerta(typeof window === 'undefined' ? null : window.localStorage))
   const alternarAlerta = (tipo: keyof PreferenciasAlerta) => {
     prepararAudio()
@@ -496,14 +515,54 @@ export default function StreamingMesa() {
     try { window.localStorage.setItem(ALERTAS_KEY, JSON.stringify(novo)) } catch { /* vale só nesta sessão */ }
   }
   const restanteSeg = Math.ceil(Math.max(0, (state.settings.durMin || 18) * 60000 - calculateElapsed(state.clock, clockOffset)) / 1000)
+
+  // Gol nos minutos finais (regra de auto-pausa): pede para conferir o gol antes de o relógio voltar
+  const [golsParaConferir, setGolsParaConferir] = useState<string[]>([])
+  const registrarLance = useCallback((type: 'goal' | 'foul', side: 'a' | 'b', pid: string | null) => {
+    const id = addEvent(type, side, pid)
+    const limite = (state.settings.autoPauseMin || 2) * 60
+    if (type === 'goal' && restanteSeg > 0 && restanteSeg <= limite) setGolsParaConferir(l => [...l, id])
+    return id
+  }, [addEvent, restanteSeg, state.settings.autoPauseMin])
+  const golFinal = attrPrompt ? null : (golsParaConferir
+    .map(id => state.events.find(e => e.id === id))
+    .find(ev => ev && !ev.fxPending) ?? null)
+  const modalOpen = !!(attrPrompt || golFinal || confirmDlg || pickerSide || showDeviceModal || showMatchPicker || showFinalizeModal)
+  const fecharGolFinal = (retomar: boolean) => {
+    if (!golFinal) return
+    setGolsParaConferir(l => l.filter(id => id !== golFinal.id))
+    if (retomar && !state.clock.running) toggleClock()
+  }
   const ultimoSeg = useRef<number | null>(null)
   useEffect(() => {
     const antes = ultimoSeg.current
     ultimoSeg.current = restanteSeg
-    if (!state.clock.running || (!alertas.som && !alertas.vibrar)) return
+    if (!alertas.som && !alertas.vibrar) return
     const alerta = alertaEntre(antes, restanteSeg)
-    if (alerta) dispararAlerta(alerta, alertas)
+    // O relógio para sozinho no zero: o aviso de fim sai mesmo já parado
+    if (alerta && (state.clock.running || alerta === 'fim')) dispararAlerta(alerta, alertas)
   }, [restanteSeg, state.clock.running, alertas])
+
+  // Com alertas ligados: o som só toca depois de um gesto na página. Ao recarregar a mesa
+  // com o som já ligado, o primeiro toque/tecla libera o áudio (antes ficava mudo).
+  useEffect(() => {
+    if (!alertas.som) return
+    const liberar = () => prepararAudio()
+    window.addEventListener('pointerdown', liberar)
+    window.addEventListener('keydown', liberar)
+    return () => { window.removeEventListener('pointerdown', liberar); window.removeEventListener('keydown', liberar) }
+  }, [alertas.som])
+
+  // Com alertas ligados e relógio rodando, mantém a tela do celular acesa: com a tela
+  // apagada o navegador congela a página e os avisos não saem na hora.
+  const alertasLigados = alertas.som || alertas.vibrar
+  useEffect(() => {
+    if (!alertasLigados || !state.clock.running || !('wakeLock' in navigator)) return
+    let trava: WakeLockSentinel | null = null
+    let ativo = true
+    navigator.wakeLock.request('screen').then(t => { if (ativo) trava = t; else void t.release() }).catch(() => { /* sem permissão: segue sem */ })
+    return () => { ativo = false; void trava?.release() }
+  }, [alertasLigados, state.clock.running])
 
   // Trava: lance com o relógio parado só entra depois de confirmar
   const travado = state.clock.running ? '' : 'travado'
@@ -561,14 +620,14 @@ export default function StreamingMesa() {
         const idx = Number(key) - 1
         const player = state.a.players[idx]
         if (player) comRelogio('o gol', () => {
-          addEvent('goal', 'a', player.id)
+          registrarLance('goal', 'a', player.id)
           showToast(`GOL: ${player.name} (${state.a.name})`)
         })
       } else if (['7', '8', '9'].includes(key)) {
         const idx = Number(key) - 7
         const player = state.b.players[idx]
         if (player) comRelogio('o gol', () => {
-          addEvent('goal', 'b', player.id)
+          registrarLance('goal', 'b', player.id)
           showToast(`GOL: ${player.name} (${state.b.name})`)
         })
       }
@@ -576,7 +635,7 @@ export default function StreamingMesa() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [addEvent, attrPrompt, comRelogio, confirmDlg, modalOpen, podeOperarJogo, state.a.name, state.a.players, state.b.name, state.b.players, state.clock.running, toggleClock, undo])
+  }, [attrPrompt, comRelogio, confirmDlg, modalOpen, podeOperarJogo, state.a.name, state.a.players, state.b.name, state.b.players, state.clock.running, registrarLance, toggleClock, undo])
 
   // Adição de lance com verificação de jogadoras
   const handleAddEvent = (type: 'goal' | 'foul', side: 'a' | 'b') =>
@@ -586,12 +645,12 @@ export default function StreamingMesa() {
     // Falta com uma única jogadora: atribui direto. Gol sempre abre a seleção
     // (pode ser gol contra, feito por jogadora do outro time).
     if (type === 'foul' && team.players.length === 1) {
-      addEvent(type, side, team.players[0].id)
+      registrarLance(type, side, team.players[0].id)
       showToast(`FALTA: ${team.players[0].name}`)
       return
     }
 
-    const eventId = addEvent(type, side, null)
+    const eventId = registrarLance(type, side, null)
     setAttrPrompt({ id: eventId, type, side })
   }
 
@@ -938,12 +997,15 @@ export default function StreamingMesa() {
                 </button>
               </div>
 
-              <div className="stm-btnrow stm-alertas" style={{ marginTop: 4 }} title="Avisos neste aparelho: faltando 2 min, 30 s e nos 10 s finais">
+              <div className="stm-btnrow stm-alertas" style={{ marginTop: 4 }} title="Avisos neste aparelho: faltando 2 min, 1 min, 30 s e nos 10 s finais">
                 <button type="button" className={`stm-btn mini ${alertas.som ? 'on' : ''}`} aria-pressed={alertas.som} onClick={() => alternarAlerta('som')}>
                   {alertas.som ? '🔊' : '🔇'} Som
                 </button>
                 <button type="button" className={`stm-btn mini ${alertas.vibrar ? 'on' : ''}`} aria-pressed={alertas.vibrar} onClick={() => alternarAlerta('vibrar')}>
                   📳 Vibrar
+                </button>
+                <button type="button" className="stm-btn mini" disabled={!alertasLigados} title="Toca um aviso agora para conferir o volume e a vibração" onClick={() => { prepararAudio(); dispararAlerta('um-minuto', alertas) }}>
+                  ▶ Testar
                 </button>
               </div>
             </div>
@@ -1063,7 +1125,7 @@ export default function StreamingMesa() {
                             className={`stm-btn mini g ${travado}`}
                             disabled={!podeOperarJogo}
                             onClick={() => comRelogio('o gol', () => {
-                              addEvent('goal', 'a', p.id)
+                              registrarLance('goal', 'a', p.id)
                               showToast(`GOL: ${p.name}`)
                             })}
                           >
@@ -1075,7 +1137,7 @@ export default function StreamingMesa() {
                             style={{ marginLeft: 4 }}
                             disabled={!podeOperarJogo}
                             onClick={() => comRelogio('a falta', () => {
-                              addEvent('foul', 'a', p.id)
+                              registrarLance('foul', 'a', p.id)
                               showToast(`FALTA: ${p.name}`)
                             })}
                           >
@@ -1129,7 +1191,7 @@ export default function StreamingMesa() {
                             className={`stm-btn mini g ${travado}`}
                             disabled={!podeOperarJogo}
                             onClick={() => comRelogio('o gol', () => {
-                              addEvent('goal', 'b', p.id)
+                              registrarLance('goal', 'b', p.id)
                               showToast(`GOL: ${p.name}`)
                             })}
                           >
@@ -1141,7 +1203,7 @@ export default function StreamingMesa() {
                             style={{ marginLeft: 4 }}
                             disabled={!podeOperarJogo}
                             onClick={() => comRelogio('a falta', () => {
-                              addEvent('foul', 'b', p.id)
+                              registrarLance('foul', 'b', p.id)
                               showToast(`FALTA: ${p.name}`)
                             })}
                           >
@@ -1996,10 +2058,13 @@ export default function StreamingMesa() {
                 <div
                   key={t.id}
                   onClick={() => {
-                    setTeam(pickerSide, { ...t, score: 0, fouls: 0 })
+                    const lado = pickerSide
                     setPickerSide(null)
                     setPickerFilter('')
-                    showToast(`Time ${t.name} carregado no lado ${pickerSide.toUpperCase()}`)
+                    protegerTroca(`Trocar o time do lado ${lado.toUpperCase()}`, () => {
+                      setTeam(lado, { ...t, score: 0, fouls: 0 })
+                      showToast(`Time ${t.name} carregado no lado ${lado.toUpperCase()}`)
+                    })
                   }}
                   style={{
                     padding: '8px 12px',
@@ -2081,6 +2146,33 @@ export default function StreamingMesa() {
       )}
 
       {/* Modal: Quem fez o lance? */}
+      {golFinal && (() => {
+        const side = golFinal.side
+        const rodando = state.clock.running
+        return (
+          <div className="stm-modal-backdrop">
+            <div className="stm-modal-box stm-golfinal" role="dialog" aria-modal="true">
+              <h3>⏱ Gol nos {state.settings.autoPauseMin || 2} minutos finais</h3>
+              <p>{rodando ? 'Confira o gol registrado:' : 'O relógio foi pausado. Confira o gol antes de voltar a rodar o tempo:'}</p>
+              <div className="stm-golfinal-lance">
+                <span className="stm-tag goal">{golFinal.own ? 'GOL CONTRA' : 'GOL'}</span>
+                <span className="stm-chip" style={{ background: state[side].color }} />
+                <b>{state[side].name}</b>
+                <span>· {golFinal.player || 'sem autoria'} · {golFinal.clock}</span>
+              </div>
+              <p className="stm-golfinal-placar">{state.a.name} <b>{state.a.score} x {state.b.score}</b> {state.b.name}</p>
+              <div className="stm-confirm-actions">
+                <button type="button" className="stm-btn" onClick={() => setAttrPrompt({ id: golFinal.id, type: 'goal', side, edit: true })}>✎ Corrigir</button>
+                {!rodando && <button type="button" className="stm-btn" onClick={() => fecharGolFinal(false)}>Confirmar e manter pausado</button>}
+                <button type="button" className="stm-btn primary" autoFocus onClick={() => fecharGolFinal(true)}>
+                  {rodando ? 'Confirmar' : '✓ Confirmar e voltar o relógio'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
+
       {attrPrompt && (() => {
         const side = attrPrompt.side
         const other = side === 'a' ? 'b' : 'a'

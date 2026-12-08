@@ -747,3 +747,26 @@ export function limparMesa(s: StreamingState, encerradoEm?: number): StreamingSt
 export function mesaTemTimes(s: Pick<StreamingState, 'a' | 'b'>): boolean {
   return Boolean(s.a.id && s.b.id)
 }
+
+/**
+ * Inverte os lados da quadra. Lances e pausas ficam com o time que os fez (não com o lado),
+ * então o placar acompanha cada time. O vínculo com o torneio usa o id do time do lance.
+ */
+export function inverterLados(s: StreamingState): StreamingState {
+  const outro = (lado: 'a' | 'b'): 'a' | 'b' => (lado === 'a' ? 'b' : 'a')
+  const timeA = s.a
+  s.a = s.b
+  s.b = timeA
+  for (const ev of s.events) ev.side = outro(ev.side)
+  s.pauses = { a: s.pauses.b, b: s.pauses.a }
+  if (s.fx?.side) s.fx = { ...s.fx, side: outro(s.fx.side) }
+  recomputeScores(s)
+  return s
+}
+
+/** Id do time (no torneio) de um lance: pelo time que fez o lance, não pelo lado da quadra */
+export function timeIdDoLance(ev: Pick<StreamingEvent, 'teamId' | 'side'>, link: Pick<StreamingTournamentLink, 'timeAId' | 'timeBId'>): number {
+  const m = /^t_(\d+)$/.exec(ev.teamId ?? '')
+  if (m && (Number(m[1]) === link.timeAId || Number(m[1]) === link.timeBId)) return Number(m[1])
+  return ev.side === 'a' ? link.timeAId : link.timeBId
+}

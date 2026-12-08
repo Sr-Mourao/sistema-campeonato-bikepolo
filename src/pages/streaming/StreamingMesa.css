@@ -999,3 +999,9 @@
   color: #9a93a3; background: rgba(255, 255, 255, 0.04);
   border-style: dashed; border-color: rgba(255, 255, 255, 0.28);
 }
+
+/* Gol nos minutos finais: conferência antes de voltar o relógio */
+.stm-golfinal h3 { color: var(--pal-orange, #ff931e); }
+.stm-golfinal-lance { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; font-size: 18px; }
+.stm-golfinal-placar { font-size: 16px; opacity: .85; }
+.stm-golfinal-placar b { font-size: 22px; margin: 0 6px; }

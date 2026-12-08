@@ -5,6 +5,7 @@ import {
   SIMULATION_TEAMS,
   calculateElapsed,
   emptyPauses,
+  inverterLados,
   limparMesa,
   mesaTemTimes,
   getClockDisplayText,
@@ -399,13 +400,9 @@ export function useStreamingSync(options: StreamingSyncOptions = {}) {
     }, { stampDomain: 'jogo' })
   }, [mutate])
 
+  /** Inverte os lados da quadra: os times levam junto placar, faltas, lances e pausas */
   const swapSides = useCallback(() => {
-    mutate(s => {
-      const prevA = s.a
-      s.a = s.b
-      s.b = prevA
-      return s
-    }, { stampDomain: 'jogo' })
+    mutate(s => inverterLados(s), { stampDomain: 'jogo' })
   }, [mutate])
 
   // Adiciona gol ou falta

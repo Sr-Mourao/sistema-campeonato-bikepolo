@@ -1,8 +1,8 @@
-// Alertas do relógio na mesa (som e/ou vibração): faltando 2 minutos, faltando 30 segundos
+// Alertas do relógio na mesa (som e/ou vibração): faltando 2 minutos, 1 minuto, 30 segundos
 // e a cada segundo dos 10 finais. Cada aparelho liga/desliga os seus (localStorage).
 // O iPhone não vibra pelo navegador; lá só o som funciona.
 
-export type AlertaRelogio = 'dois-minutos' | 'trinta-segundos' | 'contagem' | 'fim'
+export type AlertaRelogio = 'dois-minutos' | 'um-minuto' | 'trinta-segundos' | 'contagem' | 'fim'
 
 export interface PreferenciasAlerta { som: boolean; vibrar: boolean }
 
@@ -26,12 +26,14 @@ export function alertaEntre(antes: number | null, agora: number): AlertaRelogio 
   if (agora <= 0) return antes > 0 ? 'fim' : null
   if (agora <= 10) return 'contagem'
   if (antes > 30 && agora <= 30) return 'trinta-segundos'
+  if (antes > 60 && agora <= 60) return 'um-minuto'
   if (antes > 120 && agora <= 120) return 'dois-minutos'
   return null
 }
 
 const PADROES: Record<AlertaRelogio, { bipes: number[]; hz: number; vibra: number[] }> = {
   'dois-minutos': { bipes: [220, 220], hz: 880, vibra: [250, 120, 250] },
+  'um-minuto': { bipes: [400, 400], hz: 760, vibra: [450, 150, 450] },
   'trinta-segundos': { bipes: [180, 180, 180], hz: 990, vibra: [180, 90, 180, 90, 180] },
   contagem: { bipes: [90], hz: 1320, vibra: [80] },
   fim: { bipes: [900], hz: 660, vibra: [700] },
