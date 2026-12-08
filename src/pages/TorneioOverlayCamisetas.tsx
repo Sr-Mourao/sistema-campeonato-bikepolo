@@ -40,6 +40,7 @@ export default function TorneioOverlayCamisetas({ formato = 'tela' }: { formato?
     <main className="cm-overlay" ref={overlay}>
       <div className="cm-stage">
         <section className="cm-rodape" aria-label="Camisetas oficiais na lojinha">
+          <img className="cm-rodape-estrela" src="/identidade/estrelas/estrela-01.svg" alt="" aria-hidden="true" />
           <div className="cm-rodape-camisetas" aria-hidden="true">
             <img src="/imgs/lojinha/camiseta-preta.png" alt="" />
             <img src="/imgs/lojinha/camiseta-rosa.webp" alt="" />
@@ -64,11 +65,11 @@ export default function TorneioOverlayCamisetas({ formato = 'tela' }: { formato?
         <div className="cm-regua cm-regua--topo" aria-hidden="true" />
         <div className="cm-regua cm-regua--base" aria-hidden="true" />
 
+        {/* Grafismos fora da moldura: avançam sobre a câmera pelos cantos */}
+        <span className="cm-hachura cm-hachura--a" aria-hidden="true" />
+        <span className="cm-hachura cm-hachura--b" aria-hidden="true" />
+
         <section className="cm-moldura" aria-label="Camisetas oficiais na lojinha">
-          <span className="cm-hachura cm-hachura--a" aria-hidden="true" />
-          <span className="cm-hachura cm-hachura--b" aria-hidden="true" />
-          <span className="cm-estrela cm-estrela--a" aria-hidden="true" />
-          <span className="cm-estrela cm-estrela--b" aria-hidden="true" />
 
           <div className="cm-camisetas" aria-hidden="true">
             <img className="cm-camiseta cm-camiseta--preta" src="/imgs/lojinha/camiseta-preta.png" alt="" />
@@ -86,6 +87,9 @@ export default function TorneioOverlayCamisetas({ formato = 'tela' }: { formato?
             </div>
           </div>
         </section>
+
+        <img className="cm-estrela cm-estrela--a" src="/identidade/estrelas/estrela-01.svg" alt="" aria-hidden="true" />
+        <img className="cm-estrela cm-estrela--b" src="/identidade/estrelas/estrela-02.svg" alt="" aria-hidden="true" />
       </div>
     </main>
   )
