@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { confirmar } from '../components/confirmar'
 import { torneioApi, type Jogo, type TorneioDetalhe } from './torneioApi'
 import { ResponsiveBracket } from '../../components/torneio/BracketView'
 import { porCodigo, type BracketColDef, type BracketJogo } from '../../components/torneio/bracketHelpers'
@@ -69,10 +70,12 @@ export default function Chaves({ torneio, onChange }: Props) {
   async function simularProximaDouble() {
     const proxima = double.find(j => j.codigo === torneio.jogo_destaque_codigo && j.time_a_id != null && j.time_b_id != null && j.status === 'agendado')
     if (!proxima) return
-    if (!window.confirm(
-      `🧪 SIMULAÇÃO PARA TESTE\n\nIsto vai inventar um placar aleatório para a partida ${proxima.codigo} e encerrá-la, como se tivesse sido disputada.\n\n`
-      + 'Use só para testar o sistema. Não use em jogos de verdade.\n\nSimular mesmo assim?',
-    )) return
+    if (!await confirmar({
+      titulo: '🧪 Simulação para teste',
+      mensagem: `Isto vai inventar um placar aleatório para a partida ${proxima.codigo} e encerrá-la, como se tivesse sido disputada.\n\n`
+        + 'Use só para testar o sistema. Não use em jogos de verdade.',
+      sim: 'Simular mesmo assim',
+    })) return
     setAcaoEmCurso(true)
     await torneioApi.simularPartida(torneio.id, proxima.id)
     setAcaoEmCurso(false)
