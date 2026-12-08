@@ -1059,6 +1059,10 @@
   filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, .3)); pointer-events: none;
 }
 .str-idv .str-annul .str-card-art { height: 160px; }
+/* Cartão de gol: lobo na estrela estourando no canto superior direito */
+.str-idv .str-card-art--estrela { right: -34px; bottom: calc(100% - 78px); height: 210px; z-index: 2; transform-origin: 30% 70%; }
+.str-idv .str-pcard.on .str-card-art--estrela { animation: str-lobo-estrela 650ms 120ms cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes str-lobo-estrela { from { opacity: 0; transform: scale(.3) rotate(-25deg); } }
 
 /* ================= OVERLAY AJUSTADO (celular da live) =================
    O overlay ocupa a área virtual (1920×1080 ou 1080×1920), não a tela toda:

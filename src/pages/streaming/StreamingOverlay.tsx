@@ -462,7 +462,7 @@ export default function StreamingOverlay() {
 
       {/* Cartão da jogadora */}
       <div className={`str-pcard ${card ? 'on' : ''}`} style={{ '--tc': card?.color || '#ff931e' } as React.CSSProperties}>
-        {idv && <img className="str-card-art" src="/identidade/artes/lobo-encostado.webp" alt="" />}
+        {idv && <img className="str-card-art str-card-art--estrela" src="/identidade/artes/lobo-estrela.png" alt="" />}
         {card?.foto && <img className="str-pcard-foto" src={card.foto} alt="" style={{ objectPosition: posicaoDaFoto(card.foto) }} />}
         <div className="k">{card?.own ? 'Gol contra' : 'Gol'}</div>
         <div className="n">{card?.name}</div>
