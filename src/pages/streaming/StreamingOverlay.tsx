@@ -417,7 +417,7 @@ export default function StreamingOverlay() {
 
       {/* Lance anulado */}
       <div className={`str-annul ${annul ? 'on' : ''}`} style={{ '--str-ac': (annul && idv ? sideColor(annul.side || 'a') : annul?.color) || '#ff3b3b' } as React.CSSProperties}>
-        {idv && <img className="str-card-art" src="/identidade/artes/lobo-bravo.webp" alt="" />}
+        {idv && <img className="str-card-art str-card-art--estrela" src="/identidade/artes/lobo-estrela-anulado.png" alt="" />}
         <div className="x">✕</div>
         <div className="t">{annul?.of === 'foul' ? 'Falta anulada' : 'Gol anulado'}</div>
         <div className="s">{[annul?.team, annul?.player].filter(Boolean).join(' · ')}</div>
@@ -462,7 +462,7 @@ export default function StreamingOverlay() {
 
       {/* Cartão da jogadora */}
       <div className={`str-pcard ${card ? 'on' : ''}`} style={{ '--tc': card?.color || '#ff931e' } as React.CSSProperties}>
-        {idv && <img className="str-card-art" src="/identidade/artes/lobo-encostado.webp" alt="" />}
+        {idv && <img className="str-card-art str-card-art--estrela" src="/identidade/artes/lobo-estrela.png" alt="" />}
         {card?.foto && <img className="str-pcard-foto" src={card.foto} alt="" style={{ objectPosition: posicaoDaFoto(card.foto) }} />}
         <div className="k">{card?.own ? 'Gol contra' : 'Gol'}</div>
         <div className="n">{card?.name}</div>

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { OVERLAY_CATALOG, MTNB_OVERLAY_CATALOG, STREAMING_OVERLAY_CATALOG, catalogoDoFormato, overlayUrl } from './overlayCatalog'
 
 describe('central de overlays', () => {
-  it('separa as nove Browser Sources e as seis telas de palco read-only', () => {
+  it('separa as onze Browser Sources e as seis telas de palco read-only', () => {
     expect(OVERLAY_CATALOG.map(item => item.path)).toEqual([
       '/torneio/overlay/placar', '/torneio/overlay/eventos', '/torneio/overlay/emissora',
       '/torneio/overlay/confronto', '/torneio/overlay/classificacao', '/torneio/overlay/repescagem',
-      '/torneio/overlay/double', '/torneio/overlay/final', '/torneio/overlay/intervalo',
+      '/torneio/overlay/double', '/torneio/overlay/final', '/torneio/overlay/intervalo', '/torneio/overlay/camisetas', '/torneio/overlay/camisetas-rodape',
       '/overlays/podio', '/overlays/awards', '/overlays/awards/mvp',
       '/overlays/awards/wow', '/overlays/awards/revelacao', '/overlays/awards/jesse',
     ])
