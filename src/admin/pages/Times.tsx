@@ -255,7 +255,7 @@ export default function Times() {
     return !!r
   }
 
-  async function salvarSubstituto(timeId: number, dados: { nome: string; email: string; substitui_inscricao_id: number | null; motivo: string }): Promise<string | null> {
+  async function salvarSubstituto(timeId: number, dados: { nome: string; email: string; substitui_inscricao_id: number | null; motivo: string; inscricao_existente_id: number | null }): Promise<string | null> {
     try {
       await adminPostStrict('/api/admin/times.php', { action: 'adicionar_substituto', time_id: timeId, ...dados })
       await load()
@@ -280,6 +280,10 @@ export default function Times() {
         <AdicionarSubstituto
           timeNome={substitutoTime.nome}
           membros={substitutoTime.membros}
+          inscritos={[
+            ...(['misto', 'mtnb'] as const).flatMap(c => (data?.sem_time[c] ?? []).map(m => ({ inscricao_id: m.inscricao_id, nome: m.nome, detalhe: `sem time · ${c.toUpperCase()}` }))),
+            ...(data?.times ?? []).filter(t => t.id !== substitutoTime.id).flatMap(t => t.membros.filter(m => !m.saiu_em).map(m => ({ inscricao_id: m.inscricao_id, nome: m.nome, detalhe: t.nome }))),
+          ]}
           onSalvar={dados => salvarSubstituto(substitutoTime.id, dados)}
           onFechar={() => setSubstitutoTime(null)}
         />

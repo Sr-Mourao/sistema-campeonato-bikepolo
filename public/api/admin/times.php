@@ -128,7 +128,8 @@ if ($method === 'POST') {
         $subst = $body['substitui_inscricao_id'] ?? null;
         try {
             $r = adicionarSubstituto($db, (int)($body['time_id'] ?? 0), (string)($body['nome'] ?? ''), (string)($body['email'] ?? ''),
-                $subst !== null && $subst !== '' ? (int)$subst : null, (string)($body['motivo'] ?? ''));
+                $subst !== null && $subst !== '' ? (int)$subst : null, (string)($body['motivo'] ?? ''),
+                !empty($body['inscricao_existente_id']) ? (int)$body['inscricao_existente_id'] : null);
         } catch (InvalidArgumentException $e) {
             respondError($e->getMessage(), 400);
         } catch (RuntimeException $e) {

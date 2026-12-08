@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import { confirmar } from '../components/confirmar'
 import { torneioApi, getErrorMessage, type TorneioDetalhe, type Jogo, type Fase } from './torneioApi'
 import Pareamento from './Pareamento'
 import Sumula from './Sumula'
@@ -133,10 +134,12 @@ export default function TorneioDashboard({ torneio, onChange }: Props) {
     const jogoComFase = (jogos ?? []).find(j => !j.is_bye)
     if (!jogoComFase) return
     const alvo = roundRobin ? `os ${jogosPorRodada(formato)} jogos da próxima rodada` : 'todas as partidas pendentes desta fase'
-    if (!window.confirm(
-      `🧪 SIMULAÇÃO PARA TESTE\n\nIsto vai inventar placares aleatórios para ${alvo} e encerrar esses jogos, como se tivessem sido disputados.\n\n`
-      + 'Use só para testar o sistema. Não use em jogos de verdade: os placares simulados entram na classificação.\n\nSimular mesmo assim?',
-    )) return
+    if (!await confirmar({
+      titulo: '🧪 Simulação para teste',
+      mensagem: `Isto vai inventar placares aleatórios para ${alvo} e encerrar esses jogos, como se tivessem sido disputados.\n\n`
+        + 'Use só para testar o sistema. Não use em jogos de verdade: os placares simulados entram na classificação.',
+      sim: 'Simular mesmo assim',
+    })) return
     setAcaoEmCurso(true); setErro(''); setSimulacaoLog([])
     const r = await torneioApi.simularPartidasPendentes(torneio.id, jogoComFase.fase_id)
     setAcaoEmCurso(false)
