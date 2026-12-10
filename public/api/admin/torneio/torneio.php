@@ -95,6 +95,11 @@ if ($method === 'POST') {
             respond(['ok' => true, 'classificacao' => $classificacao]);
         }
 
+        if ($action === 'cancelar_jogos_restantes') {
+            $torneio = torneioOu404($db, $body['torneio_id'] ?? 0);
+            respond(['ok' => true] + cancelarJogosRestantesRoundRobin($db, (int)$torneio['id'], $usuario));
+        }
+
         if ($action === 'gerar_repescagem') {
             $torneio = torneioOu404($db, $body['torneio_id'] ?? 0);
             $r = gerarRepescagem($db, (int)$torneio['id'], $usuario);

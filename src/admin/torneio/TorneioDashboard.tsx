@@ -151,6 +151,24 @@ export default function TorneioDashboard({ torneio, onChange }: Props) {
     else setErro('Não foi possível simular as partidas pendentes desta rodada.')
   }
 
+  async function cancelarRestantes() {
+    if (!await confirmar({
+      titulo: 'Cancelar jogos restantes da 1ª fase',
+      mensagem: 'Todos os jogos da 1ª fase que ainda não começaram serão marcados como Cancelados.\n\n'
+        + 'Eles continuam aparecendo na tabela de jogos, mas não contam pontos nem estatísticas. Depois disso você já pode fechar a classificação.\n\n'
+        + 'Não dá para desfazer pelo painel.',
+      sim: 'Cancelar jogos',
+      nao: 'Voltar',
+    })) return
+    setAcaoEmCurso(true); setErro('')
+    try {
+      const r = await torneioApi.cancelarJogosRestantes(torneio.id)
+      setSimulacaoLog([`Jogos cancelados (${r.cancelados.length}): ${r.cancelados.join(', ')}`])
+      onChange(); await carregarJogos()
+    } catch (e) { setErro(getErrorMessage(e, 'Não foi possível cancelar os jogos restantes.')) }
+    setAcaoEmCurso(false)
+  }
+
   return (
     <div>
       {torneio.multiplas_em_andamento && (
@@ -256,6 +274,9 @@ export default function TorneioDashboard({ torneio, onChange }: Props) {
             <button className="adm-btn" disabled={acaoEmCurso} onClick={atualizarInscritos}>ATUALIZAR TIMES INSCRITOS</button>
             <button className="adm-btn-primary" disabled={acaoEmCurso} onClick={gerarPrimeiraFase}>GERAR PRIMEIRA FASE · TODOS CONTRA TODOS</button>
           </>
+        )}
+        {roundRobin && roundRobinFases.length === totalRodadasRR && !roundRobinCompleto && torneio.estado === 'PRIMEIRA_FASE' && (
+          <button className="adm-btn" disabled={acaoEmCurso} onClick={cancelarRestantes}>CANCELAR JOGOS RESTANTES DA 1ª FASE</button>
         )}
         {roundRobin && roundRobinCompleto && torneio.estado !== 'CLASSIFICACAO_FECHADA' && !faseDouble && (
           <button className="adm-btn-primary" disabled={acaoEmCurso} onClick={() => acao(() => torneioApi.fecharClassificacao(torneio.id))}>FECHAR CLASSIFICAÇÃO E CONGELAR SEEDS</button>

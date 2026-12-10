@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { torneioPublico, type TorneioResumo, type StandingRowPublico, type JogoPublico } from '../../services/torneioPublico'
 import ClassificacaoTable from '../../components/torneio/ClassificacaoTable'
+import GradePrimeiraFase from '../../components/torneio/GradePrimeiraFase'
 import PartidaHistoricoModal from '../../components/torneio/PartidaHistoricoModal'
 import { CRITERIO_EXPLICACAO } from '../../components/torneio/criteriosMeta'
 import { useTournamentCategory } from '../../contexts/TournamentContext'
@@ -50,7 +51,7 @@ export default function PrimeiraFase({ resumo, onAbrirTime }: Props) {
     if (nova) setEtapaKey(`${nova.tipo}-${nova.rodada}`)
   }
 
-  return (
+  return (<>
     <section className="pf-grid">
       <div className="pf-col-classificacao">
         <h3 className="trp-section-title">Classificação</h3>
@@ -124,5 +125,6 @@ export default function PrimeiraFase({ resumo, onAbrirTime }: Props) {
         {historico && <PartidaHistoricoModal codigo={historico} onClose={() => setHistorico(null)} />}
       </div>
     </section>
-  )
+    {etapas.some(f => f.tipo === 'round_robin') && <GradePrimeiraFase categoria={categoria} />}
+  </>)
 }

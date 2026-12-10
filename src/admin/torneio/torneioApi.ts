@@ -195,6 +195,7 @@ export const torneioApi = {
   salvarCriterios: (torneio_id: number, criterios: string[]) => adminPost<{ ok: true }>(`${API}/torneio.php`, { action: 'salvar_criterios', torneio_id, criterios }),
   fecharClassificacao: (torneio_id: number) => adminPost<{ ok: true; classificacao: StandingRow[] }>(`${API}/torneio.php`, { action: 'fechar_classificacao', torneio_id }),
   gerarRepescagem: (torneio_id: number) => adminPost<{ ok: true }>(`${API}/torneio.php`, { action: 'gerar_repescagem', torneio_id }),
+  cancelarJogosRestantes: (torneio_id: number) => adminPostStrict<{ ok: true; cancelados: string[] }>(`${API}/torneio.php`, { action: 'cancelar_jogos_restantes', torneio_id }),
   gerarDouble: (torneio_id: number) => adminPost<{ ok: true }>(`${API}/torneio.php`, { action: 'gerar_double', torneio_id }),
   gerarRoundRobin: (torneio_id: number) => adminPost<{ ok: true; codigos: string[]; rodadas: number }>(`${API}/round-robin.php`, { torneio_id }),
   /** Mesma chamada, mas lança o erro do backend (para mostrar a mensagem real ao admin). */
