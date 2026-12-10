@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { torneioApi, type TorneioDetalhe } from './torneioApi'
 import { formatoDe } from '../../services/formatoTorneio'
+import GradeAdmin from './GradeAdmin'
 
 interface Props {
   torneio: TorneioDetalhe
@@ -50,7 +51,7 @@ export default function VisaoGeral({ torneio, onIrParaAoVivo }: Props) {
     else proximoPasso = 'Acompanhe a Double Elimination até a Grande Final.'
   }
 
-  return (
+  return (<>
     <div className="adm-card" style={{ maxWidth: 640 }}>
       <div className="trn-hero-fase">{faseLabel}{atual?.rodada ? ` — Rodada ${atual.rodada} de ${formato.primeira_fase === 'round_robin' ? formato.rodadas : torneio.rodadas_swiss}` : ''}</div>
 
@@ -72,5 +73,6 @@ export default function VisaoGeral({ torneio, onIrParaAoVivo }: Props) {
         <button className="adm-btn-primary" style={{ marginTop: 18 }} onClick={onIrParaAoVivo}>IR PARA RODADA</button>
       )}
     </div>
-  )
+    <GradeAdmin torneio={torneio} />
+  </>)
 }

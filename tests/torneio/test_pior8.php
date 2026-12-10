@@ -86,6 +86,23 @@ function test_pior8_calendario_sem_repeticao_sem_folga(): void {
         assertEqualsT(8, count(array_unique($noRodada)), "rodada $r: cada time joga uma vez");
         assertTrue(str_contains($lista[0]['rotulo'], "Rodada $r"), "rótulo da rodada $r");
     }
+    // Grade "grupos primeiro": A = seeds 1–4, B = seeds 5–8.
+    $grupo = []; foreach ($times as $i => $t) $grupo[$t] = $i < 4 ? 'A' : 'B';
+    $ultimo = []; $descansoCurto = 0;
+    foreach ($jogos as $n => $j) {
+        $a = (int)$j['time_a_id']; $b = (int)$j['time_b_id'];
+        $interno = $grupo[$a] === $grupo[$b];
+        assertEqualsT($n < 12, $interno, 'jogo ' . ($n + 1) . ($n < 12 ? ' é interno do grupo' : ' é cruzado'));
+        foreach ([$a, $b] as $t) {
+            if (isset($ultimo[$t])) {
+                $descanso = $n - $ultimo[$t] - 1;
+                assertTrue($descanso >= 1 && $descanso <= 5, "descanso de 1 a 5 jogos (jogo " . ($n + 1) . ": $descanso)");
+                if ($descanso === 1) $descansoCurto++;
+            }
+            $ultimo[$t] = $n;
+        }
+    }
+    assertEqualsT(1, $descansoCurto, 'só um caso de descanso de 1 jogo');
     assertEqualsT('PRIMEIRA_FASE', getTorneio($db, $id)['estado'], 'estado após gerar');
     assertThrowsT(fn() => gerarPrimeiraFaseRoundRobin($db, $id, 'teste'), 'não gera a 1ª fase duas vezes');
     echo "OK: test_pior8_calendario_sem_repeticao_sem_folga\n";
@@ -276,7 +293,7 @@ function test_pior8_torneio_criado_antes_dos_times_gera_primeira_fase(): void {
     $rr11 = jogoPorCodigo($db, $id, 'RR1.1');
     $nomes = $db->prepare('SELECT nome FROM times WHERE id IN (?, ?) ORDER BY nome');
     $nomes->execute([$rr11['time_a_id'], $rr11['time_b_id']]);
-    assertEqualsT(['Time 1', 'Time 8'], $nomes->fetchAll(PDO::FETCH_COLUMN), 'RR1.1 = Time 1 × Time 8');
+    assertEqualsT(['Time 1', 'Time 2'], $nomes->fetchAll(PDO::FETCH_COLUMN), 'RR1.1 = Time 1 × Time 2');
     $aud = $db->prepare("SELECT COUNT(*) FROM torneio_audit_log WHERE torneio_id=? AND acao='sincronizar_participantes'");
     $aud->execute([$id]);
     assertEqualsT(1, (int)$aud->fetchColumn(), 'atualização dos inscritos registrada na auditoria');
@@ -313,4 +330,25 @@ function test_seeds_em_ordem_natural_time_10_depois_do_9(): void {
     $nomes = array_map(fn($i) => $db->query("SELECT nome FROM times WHERE id=$i")->fetchColumn(), $ids);
     assertEqualsT(['Time 1', 'Time 2', 'Time 9', 'Time 10'], $nomes, 'ordem natural');
     echo "OK: test_seeds_em_ordem_natural_time_10_depois_do_9\n";
+}
+
+function test_pior8_cancelar_jogos_restantes_encurta_a_primeira_fase(): void {
+    $db = testDb(); [$id, $times] = montarPior8($db, false);
+    $stmt = $db->prepare("SELECT j.id FROM torneio_jogos j JOIN torneio_fases f ON f.id=j.fase_id WHERE j.torneio_id=? AND f.tipo='round_robin' ORDER BY f.rodada, j.ordem");
+    $stmt->execute([$id]); $ids = $stmt->fetchAll(PDO::FETCH_COLUMN);
+    foreach (array_slice($ids, 0, 12) as $jid) atualizarPartida($db, $id, (int)$jid, ['status' => 'encerrado', 'placar_a' => 2, 'placar_b' => 1], 'teste');
+    atualizarPartida($db, $id, (int)$ids[12], ['status' => 'em_andamento'], 'teste');
+    assertThrowsT(fn() => cancelarJogosRestantesRoundRobin($db, $id, 'teste'), 'recusa com jogo em andamento');
+    atualizarPartida($db, $id, (int)$ids[12], ['status' => 'agendado'], 'teste');
+
+    $r = cancelarJogosRestantesRoundRobin($db, $id, 'teste');
+    assertEqualsT(16, count($r['cancelados']), 'cancela os jogos 13–28');
+    $cont = $db->prepare("SELECT status, COUNT(*) FROM torneio_jogos WHERE torneio_id=? GROUP BY status");
+    $cont->execute([$id]);
+    assertEqualsT(['cancelado' => 16, 'encerrado' => 12], $cont->fetchAll(PDO::FETCH_KEY_PAIR), 'nada apagado: 12 encerrados + 16 cancelados');
+    $jogados = array_sum(array_column(calcularClassificacao($db, $id), 'j'));
+    assertEqualsT(24, $jogados, 'classificação só conta os 12 jogos disputados');
+    assertThrowsT(fn() => cancelarJogosRestantesRoundRobin($db, $id, 'teste'), 'sem pendentes não cancela de novo');
+    assertEqualsT(8, count(fecharClassificacao($db, $id, 'teste')), 'fecha a classificação após cancelar');
+    echo "OK: test_pior8_cancelar_jogos_restantes_encurta_a_primeira_fase\n";
 }
