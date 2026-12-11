@@ -23,6 +23,12 @@ describe('cenas da Central na mesa de streaming', () => {
     expect(cena?.nome).toBe('Sinal caiu')
     expect(defaultHideBoard(cena!)).toBe(true)
   })
+
+  it('oferece a tela "Início da live" na mesa, cobrindo o placar por padrão', () => {
+    const cena = cenasDaCentral(false).find(c => c.path === '/torneio/overlay/inicio')
+    expect(cena?.nome).toBe('Início da live')
+    expect(defaultHideBoard(cena!)).toBe(true)
+  })
 })
 
 describe('dados de ensaio dos overlays', () => {
