@@ -5,6 +5,10 @@ import { usePalcoPreenchido } from '../hooks/usePalcoPreenchido'
 import { useStreamingSync } from '../hooks/useStreamingSync'
 import { nextScheduledMatch } from '../services/streamingState'
 import { placarParaSinal } from '../components/obs/sinalCaiu'
+import IntervalSponsor from '../components/obs/IntervalSponsor'
+import { usePatrocinadores } from '../hooks/usePatrocinadores'
+// Estilos da placa de apoio (.iv-sponsor*, cortina, keyframes) vêm do Intervalo
+import './TorneioIntervalo.css'
 import './TorneioOverlaySinalCaiu.css'
 
 const QR_LINK = 'https://pior.bikepolo.com.br/torneio'
@@ -20,6 +24,7 @@ export default function TorneioOverlaySinalCaiu() {
   const preview = new URLSearchParams(window.location.search).has('preview')
   const placar = placarParaSinal(state, preview)
   const proxima = nextScheduledMatch(state, teams)
+  const patrocinadores = usePatrocinadores()
   const overlay = useRef<HTMLElement>(null)
 
   usePalcoPreenchido(overlay)
@@ -61,6 +66,12 @@ export default function TorneioOverlaySinalCaiu() {
           <div className="sc-qr-cta"><strong>Placar ao vivo</strong><span>tabelas e jogos no site</span></div>
         </aside>
 
+        {/* Carrossel de apoio, o mesmo do Intervalo (troca por cortina a cada 8 s) */}
+        <div className="sc-apoio">
+          <IntervalSponsor patrocinadores={patrocinadores} />
+        </div>
+
+        {/* Lobo encostado em cima da placa de apoio, como no Intervalo */}
         <img src="/identidade/artes/lobo-encostado.webp" alt="" className="sc-lobo" aria-hidden="true" />
       </div>
     </main>
