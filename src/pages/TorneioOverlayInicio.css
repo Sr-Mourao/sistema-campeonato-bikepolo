@@ -1,0 +1,80 @@
+@import url('https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap');
+/* /torneio/overlay/inicio — abertura da live. Fundo bege CHAPADO (sem degradê),
+   grade de cartões sólidos, tipografia grande e microetiquetas. 1920×1080 escalado. */
+
+.il-overlay {
+  position: fixed; inset: 0; overflow: hidden; pointer-events: none;
+  background: var(--pal-beige);
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  color: var(--pal-purple-d55);
+  --roxo: var(--pal-purple-d55);
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+.il-stage {
+  position: absolute; top: 50%; left: 50%;
+  width: 1920px; height: 1080px;
+  transform: translate(-50%, -50%) scale(var(--palco-ex, 1), var(--palco-ey, 1));
+  transform-origin: center;
+  display: grid;
+  grid-template-columns: 1fr 640px;
+  grid-template-rows: 120px 1fr 1fr 92px;
+  gap: 24px;
+  padding: 48px 64px 0;
+  box-sizing: border-box;
+}
+
+/* ── Topo: logo + metadados em micro-tipografia ── */
+.il-topo { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--roxo); }
+.il-logo { height: 92px; width: auto; }
+.il-meta { display: flex; gap: 36px; font-family: var(--mono); font-size: 22px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.il-meta span { display: inline-flex; align-items: center; gap: 12px; }
+.il-ponto { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: var(--pal-pink); animation: il-pisca 1.4s ease-in-out infinite; }
+@keyframes il-pisca { 50% { opacity: .25; } }
+
+/* ── Cartões ── */
+.il-card { position: relative; border-radius: 28px; padding: 36px 44px; box-sizing: border-box; overflow: hidden; animation: il-entra 700ms cubic-bezier(.22,.9,.24,1) both; }
+@keyframes il-entra { from { opacity: 0; transform: translateY(36px); } }
+.il-tag { display: inline-block; font-family: var(--mono); font-size: 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 8px 14px; border: 2px solid currentColor; border-radius: 999px; }
+.il-micro { display: block; font-family: var(--mono); font-size: 19px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+
+.il-principal { grid-column: 1; grid-row: 2 / 4; background: var(--roxo); color: var(--pal-beige); }
+.il-principal h1 { margin: 40px 0 0; font-family: 'Permanent Marker', 'Barlow Condensed', sans-serif; font-size: 150px; line-height: 1; text-transform: uppercase; color: var(--pal-beige); position: relative; z-index: 1; }
+.il-principal h1 em { font-style: normal; color: var(--pal-orange); }
+/* Respiro extra só na última linha: o acento do JÁ não encosta em "COMEÇA". */
+.il-principal h1 em { display: inline-block; margin-top: .1em; }
+.il-rodape-card { position: absolute; left: 44px; bottom: 36px; max-width: 700px; display: flex; gap: 24px; z-index: 1; }
+.il-jogo { padding: 18px 26px; border-radius: 18px; background: color-mix(in srgb, var(--pal-beige) 12%, transparent); border: 2px solid color-mix(in srgb, var(--pal-beige) 30%, transparent); }
+.il-jogo { flex: 1; min-width: 0; }
+.il-jogo .il-micro { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.il-jogo strong { display: block; margin-top: 4px; font-weight: 900; line-height: 1.02; text-transform: uppercase; overflow-wrap: anywhere; }
+/* Fonte pelo comprimento dos nomes (tamanhoDoConfronto); no menor, quebra em até 3 linhas. */
+.il-confronto--g { font-size: 52px; }
+.il-confronto--m { font-size: 42px; }
+.il-confronto--p { font-size: 34px; }
+.il-confronto--pp { font-size: 30px; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.il-jogo em { font-style: normal; color: var(--pal-pink); }
+.il-lobo { position: absolute; right: 0; bottom: 24px; height: 560px; width: auto; opacity: .95; animation: il-lobo 900ms 400ms cubic-bezier(.2,.9,.3,1.15) both; }
+@keyframes il-lobo { from { opacity: 0; transform: translateX(80px) rotate(6deg); } }
+
+.il-site { grid-column: 2; grid-row: 2; background: var(--pal-orange); color: var(--roxo); animation-delay: 120ms; }
+.il-loja { grid-column: 2; grid-row: 3; background: var(--pal-pink); color: var(--pal-white, #fff); animation-delay: 240ms; }
+.il-qr-linha { display: flex; align-items: center; gap: 28px; margin-top: 22px; position: relative; z-index: 1; }
+.il-qr { flex: none; background: #fff; padding: 10px; border-radius: 16px; line-height: 0; }
+.il-card h2 { margin: 0; font-size: 50px; font-weight: 900; line-height: .98; text-transform: uppercase; }
+.il-url { margin: 12px 0 0; font-family: var(--mono); font-size: 19px; font-weight: 700; white-space: nowrap; }
+.il-camisetas { display: flex; margin: 10px 0 0 -6px; height: 120px; }
+.il-camisetas img { height: 120px; width: auto; filter: drop-shadow(0 10px 14px rgba(40, 10, 50, .35)); }
+.il-camisetas img:first-child { transform: rotate(-8deg); }
+.il-camisetas img:last-child { margin-left: -28px; transform: rotate(7deg); }
+
+/* ── Faixa corrida no pé (sólida, sem degradê) ── */
+.il-faixa { grid-column: 1 / -1; align-self: end; margin: 0 -64px; height: 92px; background: var(--roxo); color: var(--pal-beige); overflow: hidden; display: flex; align-items: center; }
+.il-faixa-trilho { display: flex; width: max-content; animation: il-corre 40s linear infinite; }
+.il-faixa-bloco { display: flex; }
+.il-faixa-bloco > span { display: inline-flex; align-items: center; gap: 26px; padding-right: 26px; font-size: 40px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.il-faixa-bloco img { width: 42px; height: 42px; }
+@keyframes il-corre { to { transform: translateX(-50%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .il-overlay * { animation: none !important; }
+}

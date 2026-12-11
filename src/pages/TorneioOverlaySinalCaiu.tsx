@@ -1,12 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useObsDocument } from '../hooks/useObsDocument'
+import { usePalcoPreenchido } from '../hooks/usePalcoPreenchido'
 import { useStreamingSync } from '../hooks/useStreamingSync'
 import { nextScheduledMatch } from '../services/streamingState'
 import { placarParaSinal } from '../components/obs/sinalCaiu'
 import './TorneioOverlaySinalCaiu.css'
 
-const PALCO = { largura: 1920, altura: 1080 }
 const QR_LINK = 'https://pior.bikepolo.com.br/torneio'
 
 /**
@@ -22,15 +22,7 @@ export default function TorneioOverlaySinalCaiu() {
   const proxima = nextScheduledMatch(state, teams)
   const overlay = useRef<HTMLElement>(null)
 
-  useEffect(() => {
-    const ajustar = () => {
-      const escala = Math.min(window.innerWidth / PALCO.largura, window.innerHeight / PALCO.altura)
-      overlay.current?.style.setProperty('--sc-escala', String(escala))
-    }
-    ajustar()
-    window.addEventListener('resize', ajustar)
-    return () => window.removeEventListener('resize', ajustar)
-  }, [])
+  usePalcoPreenchido(overlay)
 
   return (
     <main className="sc-overlay" ref={overlay}>
