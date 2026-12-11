@@ -24,6 +24,7 @@ const TorneioOverlayPlacar = lazy(() => import('./pages/TorneioOverlayPlacar'))
 const TorneioOverlayEventos = lazy(() => import('./pages/TorneioOverlayEventos'))
 const TorneioOverlayIntervalo = lazy(() => import('./pages/TorneioOverlayIntervalo'))
 const TorneioOverlayCamisetas = lazy(() => import('./pages/TorneioOverlayCamisetas'))
+const TorneioOverlaySinalCaiu = lazy(() => import('./pages/TorneioOverlaySinalCaiu'))
 const TorneioOverlayEmissora = lazy(() => import('./pages/TorneioOverlayEmissora'))
 const TorneioOverlayConfronto = lazy(() => import('./pages/TorneioOverlayConfronto'))
 const TorneioOverlayClassificacao = lazy(() => import('./pages/TorneioOverlayClassificacao'))
@@ -142,6 +143,9 @@ export default function App() {
   }
   if (path === '/torneio/overlay/camisetas-rodape') {
     return <Suspense fallback={<div className="obs-overlay-fallback" />}><TorneioOverlayCamisetas formato="rodape" /></Suspense>
+  }
+  if (path === '/torneio/overlay/sinal-caiu') {
+    return <Suspense fallback={<div className="obs-overlay-fallback" />}><TorneioOverlaySinalCaiu /></Suspense>
   }
   if (path === '/torneio/overlay/emissora') {
     return <Suspense fallback={<div className="obs-overlay-fallback" />}><TorneioOverlayEmissora /></Suspense>
