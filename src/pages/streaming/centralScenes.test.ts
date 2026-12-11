@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cenasDaCentral } from './centralScenes'
+import { cenasDaCentral, defaultHideBoard } from './centralScenes'
 import { previewBroadcast } from '../../components/obs/tournamentOverlayPreview'
 import { cruzamentosDaDouble } from '../../components/obs/tournamentOverlayData'
 import { formatoDe } from '../../services/formatoTorneio'
@@ -16,6 +16,12 @@ describe('cenas da Central na mesa de streaming', () => {
     expect(nomes).not.toContain('Placar')
     expect(nomes).not.toContain('Eventos')
     expect(cenasDaCentral(false).some(c => c.destino === 'PROJETOR')).toBe(false)
+  })
+
+  it('oferece a tela "Sinal caiu" na mesa, cobrindo o placar por padrão', () => {
+    const cena = cenasDaCentral(false).find(c => c.path === '/torneio/overlay/sinal-caiu')
+    expect(cena?.nome).toBe('Sinal caiu')
+    expect(defaultHideBoard(cena!)).toBe(true)
   })
 })
 
