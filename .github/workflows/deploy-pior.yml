@@ -1,0 +1,107 @@
+name: Deploy Pior Campeonato
+
+on:
+  pull_request:
+    branches: [feature/2-pior-campeonato-curitiba]
+  push:
+    branches: [feature/2-pior-campeonato-curitiba]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Testar e empacotar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - name: Testar PHP
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y php-cli php-sqlite3
+          npm run test:php
+      - run: npm run build
+      - name: Gerar pacote sem dados locais
+        shell: bash
+        run: |
+          mkdir package
+          tar -C dist --exclude='.htaccess' --exclude='.env*' \
+            --exclude='./api/env.php' --exclude='./api/data' --exclude='./imgs/times' \
+            --exclude='./imgs/atletas' --exclude='./imgs/lojinha' -czf package/dist.tar.gz .
+          (cd package && sha256sum dist.tar.gz > dist.sha256)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.event_name == 'push'
+        with:
+          name: pior-dist
+          path: package/
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
+  deploy:
+    name: Publicar na VM (pior-deploy)
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'Sr-Mourao/sistema-campeonato-bikepolo' &&
+      github.ref == 'refs/heads/feature/2-pior-campeonato-curitiba'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: pior-deploy
+      cancel-in-progress: false
+    environment:
+      name: pior-deploy
+      url: https://pior.bikepolo.com.br
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: pior-dist
+          path: package
+      - name: Verificar artefato e publicar por SSH
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          : "${DEPLOY_HOST:?Configure a variável DEPLOY_HOST no ambiente pior-deploy}"
+          : "${DEPLOY_USER:?Configure a variável DEPLOY_USER no ambiente pior-deploy}"
+          : "${DEPLOY_SSH_KEY:?Configure o segredo DEPLOY_SSH_KEY no ambiente pior-deploy}"
+          : "${DEPLOY_KNOWN_HOSTS:?Configure o segredo DEPLOY_KNOWN_HOSTS no ambiente pior-deploy}"
+          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
+          [[ "$DEPLOY_USER" =~ ^[A-Za-z_][A-Za-z0-9_-]*$ ]]
+          (cd package && sha256sum -c dist.sha256)
+          hash=$(cut -d ' ' -f 1 package/dist.sha256)
+          [[ "$hash" =~ ^[0-9a-f]{64}$ && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          tip=$(git ls-remote origin refs/heads/feature/2-pior-campeonato-curitiba | cut -f1)
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then
+            echo "::error::A branch avançou; aprove a execução do commit mais recente."
+            exit 1
+          fi
+          umask 077
+          auth=$(mktemp -d)
+          trap 'rm -f -- "$auth/key" "$auth/known_hosts"; rmdir -- "$auth"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$auth/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$auth/known_hosts"
+          unset DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS
+          remote=$(python3 -c 'import pathlib,shlex,sys; print(shlex.join(["bash","-c",pathlib.Path(sys.argv[1]).read_text(),"--",*sys.argv[2:]]))' \
+            .github/scripts/deploy-pior-vm.sh "$GITHUB_SHA" "$hash")
+          ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UpdateHostKeys=no -o ConnectTimeout=15 -o UserKnownHostsFile="$auth/known_hosts" \
+            -i "$auth/key" "$DEPLOY_USER@$DEPLOY_HOST" "$remote" < package/dist.tar.gz
+          asset=$(tar -xOzf package/dist.tar.gz ./index.html | grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' | sort -u)
+          page=$(curl -fsS --retry 2 --max-time 15 "https://pior.bikepolo.com.br/?release=$GITHUB_SHA")
+          grep -Fq "$asset" <<< "$page"
