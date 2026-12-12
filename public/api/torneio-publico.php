@@ -65,15 +65,15 @@ function comPodioPublico(array $podio): array {
  */
 function eventosRecentesDoJogo(PDO $db, int $jogoId, int $limite): array {
     $stmt = $db->prepare("
-        SELECT categoria, id, tipo, atleta, time_id, quando, foto_path, foto_atualizado_em FROM (
-            SELECT 'gol' AS categoria, ev.id, ev.tipo, p.nome AS atleta, ev.time_id, ev.criado_em AS quando, p.foto_path, p.foto_atualizado_em
+        SELECT categoria, id, tipo, atleta, time_id, quando, minuto, foto_path, foto_atualizado_em FROM (
+            SELECT 'gol' AS categoria, ev.id, ev.tipo, p.nome AS atleta, ev.time_id, ev.criado_em AS quando, ev.minuto, p.foto_path, p.foto_atualizado_em
             FROM torneio_eventos_gol ev
             LEFT JOIN membros_time mt ON mt.id = ev.membro_id
             LEFT JOIN inscricoes i ON i.id = mt.inscricao_id
             LEFT JOIN pessoas p ON p.id = i.pessoa_id
             WHERE ev.jogo_id = ? AND ev.removido = 0
             UNION ALL
-            SELECT 'falta' AS categoria, ev.id, NULL AS tipo, p.nome AS atleta, ev.time_id, ev.criado_em AS quando, p.foto_path, p.foto_atualizado_em
+            SELECT 'falta' AS categoria, ev.id, NULL AS tipo, p.nome AS atleta, ev.time_id, ev.criado_em AS quando, NULL AS minuto, p.foto_path, p.foto_atualizado_em
             FROM torneio_eventos_falta ev
             LEFT JOIN membros_time mt ON mt.id = ev.membro_id
             LEFT JOIN inscricoes i ON i.id = mt.inscricao_id
