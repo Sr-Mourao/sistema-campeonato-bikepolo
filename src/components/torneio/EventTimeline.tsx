@@ -19,12 +19,17 @@ export default function EventTimeline({ jogo, eventos, className }: Props) {
     <div className={`evt-timeline ${className ?? ''}`}>
       {eventos.map(e => {
         const lado = ladoDoEvento(e, jogo)
+        const minuto = e.minuto
+        // A mesa envia os gols juntos ao encerrar: quando é a hora do envio.
+        const tempo = e.categoria === 'gol'
+          ? (typeof minuto === 'number' && Number.isInteger(minuto) && minuto > 0 ? `${minuto}′` : '—')
+          : fmtHora(e.quando)
         return (
           <div key={e.event_id} className={`evt-row evt-row--${lado}`}>
             <div className="evt-content">
               <span className="evt-icon">{e.categoria === 'falta' ? <IconFalta size={14} /> : <IconGol size={14} />}</span>
               <span className="evt-desc">{descreveEventoPublico(e)}</span>
-              <span className="evt-time">{fmtHora(e.quando)}</span>
+              <span className="evt-time">{tempo}</span>
             </div>
           </div>
         )
