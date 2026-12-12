@@ -764,6 +764,22 @@ export function inverterLados(s: StreamingState): StreamingState {
   return s
 }
 
+/** Converte o placar visual para a ordem fixa dos times na súmula oficial. */
+export function placarOficialDaMesa(
+  mesa: Pick<StreamingState, 'a' | 'b'>,
+  link: Pick<StreamingTournamentLink, 'timeAId' | 'timeBId'>,
+): { placar_a: number; placar_b: number } {
+  const idA = `t_${link.timeAId}`
+  const idB = `t_${link.timeBId}`
+  if (idA !== idB && mesa.a.id === idA && mesa.b.id === idB) {
+    return { placar_a: mesa.a.score, placar_b: mesa.b.score }
+  }
+  if (idA !== idB && mesa.a.id === idB && mesa.b.id === idA) {
+    return { placar_a: mesa.b.score, placar_b: mesa.a.score }
+  }
+  throw new Error('Os times da mesa não correspondem aos times da partida oficial.')
+}
+
 /** Id do time (no torneio) de um lance: pelo time que fez o lance, não pelo lado da quadra */
 export function timeIdDoLance(ev: Pick<StreamingEvent, 'teamId' | 'side'>, link: Pick<StreamingTournamentLink, 'timeAId' | 'timeBId'>): number {
   const m = /^t_(\d+)$/.exec(ev.teamId ?? '')

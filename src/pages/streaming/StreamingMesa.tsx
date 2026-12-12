@@ -4,6 +4,7 @@ import {
   PALETTE_STREAMING,
   calculateElapsed,
   timeIdDoLance,
+  placarOficialDaMesa,
   SIMULATION_TEAMS,
   getClockDisplayText,
   mesaTemTimes,
@@ -368,6 +369,8 @@ export default function StreamingMesa() {
     const tourney = state.tournament
     setSubmittingSumula(true)
     try {
+      // Valida o vínculo antes de gravar qualquer evento na súmula.
+      const placarOficial = placarOficialDaMesa(state, tourney)
       // 1. Enviar gols
       for (const ev of state.events) {
         if (ev.type === 'goal' && !ev.fxPending) {
@@ -403,8 +406,7 @@ export default function StreamingMesa() {
       // 3. Encerrar partida no torneio
       await torneioApi.atualizarPartida(tourney.torneioId, tourney.jogoId, {
         status: 'encerrado',
-        placar_a: state.a.score,
-        placar_b: state.b.score,
+        ...placarOficial,
         overtime: finalizeOvertime ? 1 : 0,
         observacoes: finalizeNotes.trim() || undefined,
       })
