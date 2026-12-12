@@ -140,6 +140,8 @@ export interface EventoPublico {
   atleta: string | null
   time_id: number
   quando: string
+  /** Minuto de jogo anotado na súmula. Não é o horário de lançamento. */
+  minuto?: number | null
   /** Chave estável ("gol-42"/"falta-17") — SEMPRE usar esta pra detectar evento novo,
    * nunca índice de array (dois polls podem devolver o mesmo evento em posições diferentes). */
   event_id: string
