@@ -580,6 +580,28 @@ export function eventPlayerTeam(ev: StreamingEvent): string {
  * Números da jogadora no jogo atual e no campeonato (jogo atual + histórico
  * desta mesa). Identifica pela dupla nome + time.
  */
+/** Contagem individual da partida atual, sem lances pendentes nem gols contra. */
+export function estatisticasAtletaNaMesa(
+  eventos: readonly StreamingEvent[],
+  lado: 'a' | 'b',
+  atleta: Pick<StreamingPlayer, 'id' | 'membroId'>,
+) {
+  let gols = 0
+  let faltas = 0
+  for (const evento of eventos) {
+    if (evento.side !== lado || evento.fxPending) continue
+    const doAtleta = evento.membroId != null && atleta.membroId != null
+      ? evento.membroId === atleta.membroId
+      : evento.pid === atleta.id
+    if (!doAtleta) continue
+    if (evento.type === 'goal' && !evento.own) gols++
+    if (evento.type === 'foul') faltas++
+  }
+  const aviso = faltas === 2 ? 'Próxima falta: 30 s fora'
+    : faltas === 3 ? '3ª falta: 30 s fora' : null
+  return { gols, faltas, aviso }
+}
+
 export function playerStatsFor(state: StreamingState, player: string, team: string): PlayerStats {
   const mine = (ev: StreamingEvent) => ev.player === player && eventPlayerTeam(ev) === team
   const match = state.events.filter(mine)
