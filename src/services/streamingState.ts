@@ -1,3 +1,5 @@
+import type { JogoPublico } from './torneioPublico'
+
 /**
  * Streaming State Engine
  * Manages live match state, clock timing, rosters, texts-on-screen,
@@ -762,6 +764,43 @@ export function inverterLados(s: StreamingState): StreamingState {
   if (s.fx?.side) s.fx = { ...s.fx, side: outro(s.fx.side) }
   recomputeScores(s)
   return s
+}
+
+/** Espelha só a imagem do overlay para câmera do lado oposto à mesa. */
+export function estadoParaCamera(mesa: StreamingState, espelhar: boolean): StreamingState {
+  if (!espelhar) return mesa
+  const outro = (lado: 'a' | 'b'): 'a' | 'b' => lado === 'a' ? 'b' : 'a'
+  return {
+    ...mesa,
+    a: mesa.b,
+    b: mesa.a,
+    pauses: { a: mesa.pauses.b, b: mesa.pauses.a },
+    events: mesa.events.map(ev => ({ ...ev, side: outro(ev.side) })),
+    fx: mesa.fx?.side ? { ...mesa.fx, side: outro(mesa.fx.side) } : mesa.fx,
+  }
+}
+
+type MesaParaOverlay = {
+  a?: { id?: string | null }
+  b?: { id?: string | null }
+  tournament?: Pick<StreamingTournamentLink, 'jogoCodigo' | 'timeAId' | 'timeBId'> | null
+}
+
+/** Reordena só a apresentação do jogo atual, sem alterar dados oficiais. */
+export function jogoAoVivoNosLadosDaMesa(jogo: JogoPublico, mesa: MesaParaOverlay | null): JogoPublico {
+  const link = mesa?.tournament
+  if (!['em_andamento', 'chamado'].includes(jogo.status) || !link || link.jogoCodigo !== jogo.codigo
+    || link.timeAId !== jogo.time_a_id || link.timeBId !== jogo.time_b_id
+    || link.timeAId === link.timeBId
+    || mesa?.a?.id !== `t_${link.timeBId}` || mesa?.b?.id !== `t_${link.timeAId}`) return jogo
+  return {
+    ...jogo,
+    time_a_id: jogo.time_b_id, time_b_id: jogo.time_a_id,
+    time_a_nome: jogo.time_b_nome, time_b_nome: jogo.time_a_nome,
+    time_a_logo: jogo.time_b_logo, time_b_logo: jogo.time_a_logo,
+    time_a_origem: jogo.time_b_origem, time_b_origem: jogo.time_a_origem,
+    placar_a: jogo.placar_b, placar_b: jogo.placar_a,
+  }
 }
 
 /** Converte o placar visual para a ordem fixa dos times na súmula oficial. */
