@@ -13,10 +13,30 @@ import {
   normTeams,
   pauseRemainingMs,
   playerStatsFor,
+  estatisticasAtletaNaMesa,
   recomputeScores,
   type StreamingEvent,
   type StreamingState,
 } from './streamingState'
+
+describe('faltas individuais na mesa', () => {
+  const atleta = { id: 'a1', membroId: 101 }
+  const lance: StreamingEvent = { id: 'l1', type: 'foul', side: 'a', teamId: 't1', team: 'Time 1', pid: 'a1', membroId: 101, player: 'Teste', clock: '12:00', gt: 0, at: 0 }
+
+  it('avisa na segunda e na terceira falta, e remove o aviso ao desfazer', () => {
+    const faltas = [lance, { ...lance, id: 'l2' }, { ...lance, id: 'l3' }]
+    expect(estatisticasAtletaNaMesa(faltas.slice(0, 2), 'a', atleta)).toEqual({ gols: 0, faltas: 2, aviso: 'Próxima falta: 30 s fora' })
+    expect(estatisticasAtletaNaMesa(faltas, 'a', atleta).aviso).toBe('3ª falta: 30 s fora')
+    expect(estatisticasAtletaNaMesa(faltas.slice(0, 1), 'a', atleta).aviso).toBeNull()
+    expect(estatisticasAtletaNaMesa([], 'a', atleta).faltas).toBe(0)
+  })
+
+  it('ignora faltas pendentes e de outro lado, e não conta gol contra como gol individual', () => {
+    const eventos: StreamingEvent[] = [lance, { ...lance, fxPending: true }, { ...lance, side: 'b' }, { ...lance, membroId: 999 },
+      { ...lance, type: 'goal', own: true }, { ...lance, type: 'goal' }]
+    expect(estatisticasAtletaNaMesa(eventos, 'a', atleta)).toEqual({ gols: 1, faltas: 1, aviso: null })
+  })
+})
 
 describe('streamingState service', () => {
   it('hydrates default state cleanly when given null or empty object', () => {
