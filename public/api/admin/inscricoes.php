@@ -179,33 +179,59 @@ if ($method === 'POST') {
         respond(['ok' => true, 'inscricao_id' => $inscricaoId], 201);
     }
 
-    $db = getDb();
-
     if ($action === 'gerar_codigo_atleta') {
-        $stmt = $db->prepare('SELECT p.id, p.email FROM inscricoes i JOIN pessoas p ON p.id=i.pessoa_id WHERE i.id=?');
-        $stmt->execute([$id]);
-        $pessoa = $stmt->fetch();
-        if (!$pessoa) respondError('Inscrição não encontrada', 404);
-
-        $codigo = str_pad((string)random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
-        $hash = password_hash($codigo, PASSWORD_DEFAULT);
-        $db->beginTransaction();
+        $db = null;
+        $etapa = 'abrir_banco';
         try {
+            $db = getDb();
+            $db->exec('PRAGMA busy_timeout = 3000');
+            $etapa = 'buscar_atleta';
+            $stmt = $db->prepare('SELECT p.id, p.email FROM inscricoes i JOIN pessoas p ON p.id=i.pessoa_id WHERE i.id=?');
+            $stmt->execute([$id]);
+            $pessoa = $stmt->fetch();
+            // Encerra a leitura antes da escrita para não manter um snapshot SQLite aberto.
+            $stmt->closeCursor();
+            if (!$pessoa) respondError('Inscrição não encontrada', 404);
+
+            $etapa = 'gerar_codigo';
+            $codigo = str_pad((string)random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
+            $hash = password_hash($codigo, PASSWORD_DEFAULT);
+            $etapa = 'salvar_codigo';
+            $db->beginTransaction();
             $db->prepare("INSERT INTO athlete_access_codes (pessoa_id, code_hash, failed_attempts, locked_until, atualizado_em)
                 VALUES (?, ?, 0, NULL, datetime('now'))
                 ON CONFLICT(pessoa_id) DO UPDATE SET code_hash=excluded.code_hash, failed_attempts=0, locked_until=NULL, atualizado_em=datetime('now')")
                 ->execute([$pessoa['id'], $hash]);
             // Redefinir o código revoga sessões e códigos antigos de e-mail dessa pessoa.
+            $etapa = 'revogar_acessos';
             $db->prepare('DELETE FROM sessions WHERE email=? COLLATE NOCASE')->execute([$pessoa['email']]);
             $db->prepare('UPDATE login_codes SET used=1 WHERE email=? COLLATE NOCASE')->execute([$pessoa['email']]);
+            $etapa = 'confirmar_transacao';
             $db->commit();
         } catch (Throwable $e) {
-            if ($db->inTransaction()) $db->rollBack();
+            if ($db instanceof PDO && $db->inTransaction()) $db->rollBack();
+            $sqlite = $e instanceof PDOException ? (int)($e->errorInfo[1] ?? 0) : 0;
+            $principal = $sqlite & 0xff;
+            $motivo = match ($principal) {
+                5, 6 => 'banco_ocupado',
+                8 => 'somente_leitura',
+                10 => 'erro_de_io',
+                13 => 'sqlite_full',
+                14 => 'arquivo_inacessivel',
+                default => 'outro',
+            };
+            // Não registra e-mail, código, hash ou identificador do atleta.
+            error_log(sprintf('[admin] gerar_codigo_atleta etapa=%s motivo=%s sqlite=%d', $etapa, $motivo, $sqlite));
+            if ($principal === 5 || $principal === 6) {
+                respondError('Banco de dados ocupado. Aguarde alguns segundos e tente novamente.', 503);
+            }
             throw $e;
         }
 
         respond(['ok' => true, 'code' => $codigo]);
     }
+
+    $db = getDb();
 
     if ($action === 'marcar_pago_manual') {
         $pagamento_id = (int)($body['pagamento_id'] ?? 0);
