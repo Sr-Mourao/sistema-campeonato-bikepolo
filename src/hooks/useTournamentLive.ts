@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { torneioPublico, type DestaquePublico } from '../services/torneioPublico'
 import { useTournamentCategory } from '../contexts/TournamentContext'
+import { jogoAoVivoNosLadosDaMesa } from '../services/streamingState'
 
 /** Intervalo histórico do placar fullscreen. Compartilhado pelos overlays sem alteração. */
 export const TOURNAMENT_LIVE_POLL_MS = 8000
@@ -31,8 +32,19 @@ export function useTournamentLive({
     async function tick() {
       try {
         const atual = await torneioPublico.destaque(categoriaEfetiva, limiteEventos, limiteResultados)
+        const jogo = atual.jogo
+        let exibido = atual
+        if (jogo && (jogo.status === 'em_andamento' || jogo.status === 'chamado')) {
+          // Não depende da mesa estar online: se falhar, mantém a ordem oficial.
+          try {
+            const res = await fetch('/api/streaming.php?action=state', {
+              cache: 'no-store', signal: AbortSignal.timeout(1500),
+            })
+            if (res.ok) exibido = { ...atual, jogo: jogoAoVivoNosLadosDaMesa(jogo, await res.json()) }
+          } catch { /* o placar oficial continua disponível */ }
+        }
         if (!cancelado) {
-          setDestaque(atual)
+          setDestaque(exibido)
           setErro(false)
         }
       } catch {
