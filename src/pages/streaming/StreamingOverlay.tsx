@@ -4,6 +4,7 @@ import { useStreamingSync } from '../../hooks/useStreamingSync'
 import {
   calculateElapsed,
   eventPlayerTeam,
+  estadoParaCamera,
   POPUP_MS,
   textAgeMs,
   playerStatsFor,
@@ -31,7 +32,9 @@ function sceneSrc(path: string, boardPos?: string): string {
 
 export default function StreamingOverlay() {
   useObsDocument('OBS · Placar Streaming')
-  const { state, clockOffset } = useStreamingSync({ mirror: true })
+  const { state: estadoMesa, clockOffset } = useStreamingSync({ mirror: true })
+  const espelhar = new URLSearchParams(window.location.search).get('espelhar') === '1'
+  const state = useMemo(() => estadoParaCamera(estadoMesa, espelhar), [estadoMesa, espelhar])
 
   // Background chroma-key option
   useEffect(() => {
