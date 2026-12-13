@@ -5,6 +5,7 @@ import {
   calculateElapsed,
   timeIdDoLance,
   placarOficialDaMesa,
+  estatisticasAtletaNaMesa,
   SIMULATION_TEAMS,
   getClockDisplayText,
   mesaTemTimes,
@@ -1100,6 +1101,18 @@ export default function StreamingMesa() {
             </div>
           </div>
 
+          {/* O aviso aparece já no placar da mesa, sem precisar rolar até o elenco. */}
+          <div aria-live="polite">
+            {(['a', 'b'] as const).flatMap(lado => state[lado].players.map(atleta => {
+              const { aviso } = estatisticasAtletaNaMesa(state.events, lado, atleta)
+              return aviso ? (
+                <div key={`${lado}-${atleta.id}`} style={{ color: '#fff0c2', background: '#50320c', border: '1px solid #f59e0b', borderRadius: 8, padding: '6px 10px', marginTop: 6 }}>
+                  <strong>{atleta.name}</strong> ({state[lado].name}) · {aviso}
+                </div>
+              ) : null
+            }))}
+          </div>
+
           {/* Pausas dos times */}
           {podeOperarJogo && <div className="stm-pauses">
             {(['a', 'b'] as const).map(side => (
@@ -1134,23 +1147,24 @@ export default function StreamingMesa() {
                 <thead>
                   <tr>
                     <th>Atleta</th>
-                    <th style={{ textAlign: 'center' }}>G</th>
-                    <th style={{ textAlign: 'center' }}>F</th>
+                    <th style={{ textAlign: 'center' }}>Gols</th>
+                    <th style={{ textAlign: 'center' }}>Faltas</th>
                     <th style={{ textAlign: 'right' }}>Ações</th>
                   </tr>
                 </thead>
                 <tbody>
                   {state.a.players.map((p, idx) => {
-                    const goals = state.events.filter(e => e.type === 'goal' && e.side === 'a' && e.pid === p.id).length
-                    const fouls = state.events.filter(e => e.type === 'foul' && e.side === 'a' && e.pid === p.id).length
+                    const { gols, faltas, aviso } = estatisticasAtletaNaMesa(state.events, 'a', p)
                     return (
                       <tr key={p.id}>
                         <td>
                           <span className="stm-k">{idx + 1}</span>
                           {p.name}
                         </td>
-                        <td className="c gv">{goals}</td>
-                        <td className="c fv">{fouls}</td>
+                        <td className="c gv" style={{ fontSize: 20 }}>{gols}</td>
+                        <td className="c fv" style={{ fontSize: 20, background: aviso ? '#50320c' : undefined }}>
+                          {faltas}
+                        </td>
                         <td className="btns">
                           <button
                             type="button"
@@ -1200,23 +1214,24 @@ export default function StreamingMesa() {
                 <thead>
                   <tr>
                     <th>Atleta</th>
-                    <th style={{ textAlign: 'center' }}>G</th>
-                    <th style={{ textAlign: 'center' }}>F</th>
+                    <th style={{ textAlign: 'center' }}>Gols</th>
+                    <th style={{ textAlign: 'center' }}>Faltas</th>
                     <th style={{ textAlign: 'right' }}>Ações</th>
                   </tr>
                 </thead>
                 <tbody>
                   {state.b.players.map((p, idx) => {
-                    const goals = state.events.filter(e => e.type === 'goal' && e.side === 'b' && e.pid === p.id).length
-                    const fouls = state.events.filter(e => e.type === 'foul' && e.side === 'b' && e.pid === p.id).length
+                    const { gols, faltas, aviso } = estatisticasAtletaNaMesa(state.events, 'b', p)
                     return (
                       <tr key={p.id}>
                         <td>
                           <span className="stm-k">{idx + 7}</span>
                           {p.name}
                         </td>
-                        <td className="c gv">{goals}</td>
-                        <td className="c fv">{fouls}</td>
+                        <td className="c gv" style={{ fontSize: 20 }}>{gols}</td>
+                        <td className="c fv" style={{ fontSize: 20, background: aviso ? '#50320c' : undefined }}>
+                          {faltas}
+                        </td>
                         <td className="btns">
                           <button
                             type="button"
