@@ -38,6 +38,7 @@ require_once __DIR__ . '/../public/api/carteira/lib.php';
 require_once __DIR__ . '/../public/api/carteira/auth_lib.php';
 require_once __DIR__ . '/../public/api/awards/lib.php';
 require_once __DIR__ . '/../public/api/streaming/lib.php';
+require_once __DIR__ . '/../public/api/torneio/exportacao.php';
 
 function testDb(): PDO {
     $pdo = new PDO('sqlite::memory:');

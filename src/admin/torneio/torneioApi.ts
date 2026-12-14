@@ -168,6 +168,34 @@ export interface AuditRow {
   criado_em: string; pode_desfazer: boolean
 }
 
+export type TipoEventoExportado = 'gol' | 'falta' | 'pausa_tecnica' | 'pausa_mecanica'
+export interface TotaisExportados { gols: number; faltas: number; pausas_tecnicas: number; pausas_mecanicas: number }
+export interface TimeExportado { id: number; nome: string | null }
+export interface EventoExportado {
+  id: string; tipo: TipoEventoExportado; detalhe: TipoGol | null
+  time: TimeExportado; atleta: { id: number | null; nome: string | null } | null
+  minuto: number | null; tempo_jogo_s: number | null; relogio: string | null
+  ocorrido_em: string | null; fonte: 'sumula' | 'mesa' | 'sumula+mesa'
+}
+export interface PartidaExportada {
+  id: number; codigo: string; chave: Jogo['bracket']; status: Jogo['status']
+  fase: { tipo: string; rodada: number | null; rotulo: string }
+  time_a: TimeExportado | null; time_b: TimeExportado | null
+  placar: { a: number | null; b: number | null }; vencedor_time_id: number | null
+  prorrogacao: boolean; wo: boolean
+  previsto_em: string | null; inicio_em: string | null; fim_em: string | null
+  observacoes: string | null
+  /** false = a Mesa não tem esta partida: pausas desconhecidas (não zero). */
+  tem_registro_da_mesa: boolean
+  totais: TotaisExportados; eventos: EventoExportado[]; avisos: string[]
+}
+export interface ExportacaoPartidas {
+  formato: string; versao: number; gerado_em: string
+  torneio: { id: number; nome: string; categoria: string; formato: string; estado: string }
+  totais: TotaisExportados & { partidas: number; encerradas: number }
+  partidas: PartidaExportada[]
+}
+
 const CRITERIOS_LABEL: Record<string, string> = {
   pontos: 'Pontos', vitorias: 'Vitórias', empates: 'Empates', saldo: 'Saldo de gols',
   gols_pro: 'Gols marcados', gols_contra_menos: 'Menos gols sofridos',
@@ -250,6 +278,9 @@ export const torneioApi = {
   /** Simula todas as partidas ainda pendentes de uma fase (rodada/equalização/repescagem/double). */
   simularPartidasPendentes: (torneio_id: number, fase_id: number) =>
     adminPost<{ ok: true; log: string[] }>(`${API}/simulador.php`, { action: 'fase', torneio_id, fase_id }),
+
+  /** Todas as partidas com gols, faltas e pausas (mesmos dados da tabela e do arquivo JSON). */
+  exportarPartidas: (torneio_id: number) => adminGet<ExportacaoPartidas>(`${API}/exportar.php?torneio_id=${torneio_id}`),
 
   auditoria: (torneio_id: number) => adminGet<{ log: AuditRow[]; snapshots: unknown[] }>(`${API}/audit.php?torneio_id=${torneio_id}`),
   desfazer: (torneio_id: number, audit_id: number) => adminPost<{ ok: true }>(`${API}/audit.php`, { torneio_id, audit_id }),
