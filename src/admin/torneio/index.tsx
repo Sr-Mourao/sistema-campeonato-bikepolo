@@ -8,6 +8,7 @@ import Estatisticas from './Estatisticas'
 import Chaves from './Chaves'
 import Configuracoes from './Configuracoes'
 import Auditoria from './Auditoria'
+import Exportar from './Exportar'
 
 const TABS = [
   { key: 'visao-geral', label: 'Visão Geral' },
@@ -17,6 +18,7 @@ const TABS = [
   { key: 'estatisticas', label: 'Estatísticas' },
   { key: 'configuracoes', label: 'Configurações' },
   { key: 'historico', label: 'Histórico' },
+  { key: 'exportar', label: 'Exportar' },
 ] as const
 type TabKey = typeof TABS[number]['key']
 
@@ -110,6 +112,7 @@ export default function TorneioAdmin() {
             {tab === 'estatisticas' && <Estatisticas torneio={detalhe} />}
             {tab === 'configuracoes' && <Configuracoes torneio={detalhe} onChange={carregarDetalhe} />}
             {tab === 'historico' && <Auditoria torneioId={torneioId} onChange={carregarDetalhe} />}
+            {tab === 'exportar' && <Exportar key={torneioId} torneioId={torneioId} />}
           </>
         )}
       </div>

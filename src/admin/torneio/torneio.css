@@ -156,3 +156,22 @@
 /* Troca de ordem dos jogos da rodada (↑/↓) */
 .trn-match-order { margin-left: auto; display: inline-flex; gap: 4px; }
 .trn-match-order .adm-btn { padding: 1px 8px; min-height: 0; font-size: .8rem; line-height: 1.4; }
+
+/* ── Exportar: tabela de conferência das partidas ── */
+.trn-exp-baixar { width: auto; margin-top: 0; display: inline-flex; align-items: center; gap: 6px; }
+.trn-exp-resumo { font-size: .9rem; color: var(--adm-text); margin-bottom: 4px; }
+.trn-exp-nota { font-size: .8rem; color: var(--adm-text-2); margin-bottom: 14px; }
+.trn-exp-aviso { font-size: .8rem; font-weight: 600; color: var(--adm-yellow); margin: 4px 0; }
+.trn-exp-tabela .trn-exp-partida th { text-transform: none; letter-spacing: 0; white-space: normal; border-top: 2px solid var(--adm-border-2); }
+.trn-exp-tabela td { padding-top: 7px; padding-bottom: 7px; }
+.trn-exp-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.trn-exp-codigo { font-size: .78rem; color: var(--adm-text-2); min-width: 44px; }
+.trn-exp-confronto { font-size: .95rem; color: var(--adm-text); }
+.trn-exp-confronto b { margin: 0 6px; color: var(--adm-accent); font-variant-numeric: tabular-nums; }
+.trn-exp-meta { font-size: .78rem; font-weight: 400; color: var(--adm-text-2); }
+.trn-exp-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trn-exp-vazio { color: var(--adm-text-2) !important; font-style: italic; }
+.trn-exp-tipo { font-weight: 600; white-space: nowrap; }
+.trn-exp-tipo--gol { color: var(--adm-accent); }
+.trn-exp-tipo--falta { color: var(--adm-red); }
+.trn-exp-tipo--pausa_tecnica, .trn-exp-tipo--pausa_mecanica { color: var(--adm-yellow); }
