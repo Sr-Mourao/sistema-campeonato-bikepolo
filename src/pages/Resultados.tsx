@@ -91,11 +91,9 @@ function FinalTable({ data }: { data: ResultadosPublicos }) {
   const [aberto, setAberto] = useState<number | null>(null)
   return <div className="res-final-list" data-testid="classificacao-final">{data.classificacao_final.map((team, index) => {
     const expanded = aberto === team.time_id
-    const zona = data.metadata.zona_classificatoria
-    const classificado = Boolean(zona && team.posicao <= zona.ate_posicao)
-    return <article key={team.time_id} className={`res-final-row ${team.posicao <= 3 ? 'is-top' : ''} ${classificado ? 'is-g5' : ''}`} style={{ '--delay': `${Math.min(index, 12) * 45}ms` } as React.CSSProperties}>
+    return <article key={team.time_id} className={`res-final-row ${team.posicao <= 3 ? 'is-top' : ''}`} style={{ '--delay': `${Math.min(index, 12) * 45}ms` } as React.CSSProperties}>
       <button type="button" aria-expanded={expanded} onClick={() => setAberto(expanded ? null : team.time_id)}>
-        <b className="res-final-pos">{ordinal(team.posicao)}</b><TeamIdentity team={team} compact /><span className="res-seed">Primeira Fase: {ordinal(team.posicao_primeira_fase)}</span><span className="res-stage">{team.etapa_final}{classificado && <small className="res-g5-tag">G5</small>}</span><span className="res-record">{team.campanha.total.j}J · {team.campanha.total.v}V · {team.campanha.total.e}E · {team.campanha.total.d}D</span><ChevronDown aria-hidden="true" className={expanded ? 'is-open' : ''} />
+        <b className="res-final-pos">{ordinal(team.posicao)}</b><TeamIdentity team={team} compact /><span className="res-seed">Primeira Fase: {ordinal(team.posicao_primeira_fase)}</span><span className="res-stage">{team.etapa_final}</span><span className="res-record">{team.campanha.total.j}J · {team.campanha.total.v}V · {team.campanha.total.e}E · {team.campanha.total.d}D</span><ChevronDown aria-hidden="true" className={expanded ? 'is-open' : ''} />
       </button>
       <div className={`res-expand ${expanded ? 'is-open' : ''}`}><div>{expanded && <TeamDetail team={team} />}</div></div>
     </article>
@@ -199,7 +197,7 @@ export default function Resultados() {
         {data && <a className="res-scroll-cue" href="#classificacao"><span>Explorar o campeonato</span><ChevronDown /></a>}
       </header>
       {data && <div className="res-content">
-        <Section kicker={podiumReady ? 'Registro definitivo' : 'Posições já definidas'} title="Classificação final" className="res-final-section"><div id="classificacao" className="res-anchor" /><p className="res-section-intro">Colocação esportiva e campanha são registros diferentes. Os números resumem a trajetória; não reordenam esta lista.</p>{data.metadata.zona_classificatoria && <a className="res-g5" href={data.metadata.zona_classificatoria.url} target="_blank" rel="noreferrer"><b>{data.metadata.zona_classificatoria.codigo}</b><span><strong>Zona classificatória</strong>{data.metadata.zona_classificatoria.nome}</span><ExternalLink /></a>}<FinalTable data={data} /></Section>
+        <Section kicker={podiumReady ? 'Registro definitivo' : 'Posições já definidas'} title="Classificação final" className="res-final-section"><div id="classificacao" className="res-anchor" /><p className="res-section-intro">Colocação esportiva e campanha são registros diferentes. Os números resumem a trajetória; não reordenam esta lista.</p><FinalTable data={data} /></Section>
         <Section kicker="Entenda a ordem" title="Como a posição foi definida?"><div className="res-rule"><span>01</span><p>Primeiro, vale até onde cada equipe avançou.</p><i /><span>02</span><p>Na mesma etapa de eliminação, a melhor classificação da Primeira Fase ocupa a posição superior.</p></div></Section>
         <Section kicker={data.competicao.formato_info?.primeira_fase === 'round_robin' ? `Todos contra todos · ${data.competicao.formato_info.participantes} equipes` : 'Suíço + Equalização · 13 equipes'} title="Primeira Fase"><PrimeiraFase data={data} /></Section>
         <Awards data={data} />
