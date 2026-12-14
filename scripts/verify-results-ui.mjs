@@ -24,11 +24,11 @@ for (const viewport of [
     overflow: document.documentElement.scrollWidth > innerWidth,
     animations: document.getAnimations().length,
     champion: document.querySelector('.res-champion')?.textContent,
-    g5: document.querySelectorAll('.res-final-row.is-g5').length,
+    g5: document.querySelectorAll('.res-g5, .res-g5-tag, .res-final-row.is-g5').length,
     awards: document.querySelectorAll('.res-awards-grid > article').length,
     sportAwards: document.querySelectorAll('.res-sport-awards > article').length,
   }))
-  if (!misto.titulo?.includes('10º Brasileiro Misto') || misto.final !== 13 || misto.primeira !== 13 || misto.primeiraMobile !== 13 || misto.g5 !== 5 || misto.awards < 1 || misto.sportAwards !== 2 || misto.overflow || !misto.champion) throw new Error(`Misto inválido em ${viewport.name}: ${JSON.stringify(misto)}`)
+  if (!misto.titulo?.includes('10º Brasileiro Misto') || misto.final !== 13 || misto.primeira !== 13 || misto.primeiraMobile !== 13 || misto.g5 !== 0 || misto.awards < 1 || misto.sportAwards !== 2 || misto.overflow || !misto.champion) throw new Error(`Misto inválido em ${viewport.name}: ${JSON.stringify(misto)}`)
   if (misto.animations < 1) throw new Error(`Animações editoriais ausentes em ${viewport.name}`)
   await page.screenshot({ path: `${out}/${viewport.name}-hero-misto.png` })
 
@@ -42,7 +42,7 @@ for (const viewport of [
 
   await page.getByRole('button', { name: 'MTNB', exact: true }).click()
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="classificacao-final"] .res-final-row').length === 5)
-  const mtnb = await page.evaluate(() => ({ final: document.querySelectorAll('[data-testid="classificacao-final"] .res-final-row').length, primeira: document.querySelectorAll('.res-standings-mobile > article').length, awards: document.querySelectorAll('.res-awards-grid > article').length, sportAwards: document.querySelectorAll('.res-sport-awards > article').length, g5: document.querySelectorAll('.res-final-row.is-g5').length, overflow: document.documentElement.scrollWidth > innerWidth, title: document.querySelector('.res-hero h1')?.textContent }))
+  const mtnb = await page.evaluate(() => ({ final: document.querySelectorAll('[data-testid="classificacao-final"] .res-final-row').length, primeira: document.querySelectorAll('.res-standings-mobile > article').length, awards: document.querySelectorAll('.res-awards-grid > article').length, sportAwards: document.querySelectorAll('.res-sport-awards > article').length, g5: document.querySelectorAll('.res-g5, .res-g5-tag, .res-final-row.is-g5').length, overflow: document.documentElement.scrollWidth > innerWidth, title: document.querySelector('.res-hero h1')?.textContent }))
   if (mtnb.final !== 5 || mtnb.primeira !== 5 || mtnb.awards < 1 || mtnb.sportAwards !== 2 || mtnb.g5 !== 0 || mtnb.overflow || !mtnb.title?.includes('4º Brasileiro MTNB')) throw new Error(`MTNB inválido em ${viewport.name}: ${JSON.stringify(mtnb)}`)
   await page.screenshot({ path: `${out}/${viewport.name}-hero-mtnb.png` })
   await context.close()
