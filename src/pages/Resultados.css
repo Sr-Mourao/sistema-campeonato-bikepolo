@@ -103,13 +103,6 @@
 .res-final-row > button { width: 100%; min-height: 84px; display: grid; grid-template-columns: 72px minmax(210px, 1.4fr) 100px minmax(160px, .8fr) 145px 24px; align-items: center; gap: 16px; padding: 10px 6px; border: 0; color: var(--pal-white); background: transparent; text-align: left; cursor: pointer; transition: background .22s; }
 .res-final-row > button:hover { background: rgba(255,255,255,.045); }
 .res-final-row.is-top > button { background: linear-gradient(90deg, color-mix(in srgb, var(--res-accent) 9%, transparent), transparent 38%); }
-.res-final-row.is-g5 { border-left: 3px solid var(--pal-magenta-l65); }
-.res-g5-tag { display: inline-flex; margin-left: 8px; padding: 3px 5px; color: var(--pal-magenta-d10); background: var(--pal-magenta-l65); font: 900 9px/1 system-ui,sans-serif; letter-spacing: .08em; }
-.res-g5 { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; max-width: 720px; margin: 0 0 24px auto; padding: 14px 16px; color: var(--pal-white); background: linear-gradient(100deg, color-mix(in srgb, var(--pal-magenta-l65) 18%, transparent), color-mix(in srgb, var(--pal-magenta-l65) 4%, transparent)); border: 1px solid color-mix(in srgb, var(--pal-magenta-l65) 42%, transparent); }
-.res-g5 > b { display: grid; place-items: center; width: 54px; height: 54px; color: var(--pal-magenta-d10); background: var(--pal-magenta-l65); font-size: 25px; }
-.res-g5 span,.res-g5 strong { display: block; }
-.res-g5 strong { color: var(--pal-magenta-l65); font: 900 11px system-ui,sans-serif; letter-spacing: .1em; text-transform: uppercase; }
-.res-g5 span { color: rgba(255,255,255,.7); font: 12px/1.4 system-ui,sans-serif; }
 .res-final-pos { color: var(--res-accent); font-size: 35px; font-variant-numeric: tabular-nums; }
 .res-seed, .res-stage, .res-record { color: rgba(255,255,255,.55); font: 12px/1.35 system-ui, sans-serif; }
 .res-final-row svg { color: rgba(255,255,255,.5); transition: transform .3s; }
@@ -309,8 +302,6 @@
   .res-sport-awards > article { min-height: 0; padding: 25px 18px; }
   .res-sport-awards > article > svg { width: 34px; height: 34px; top: 20px; right: 18px; }
   .res-sport-awards .res-winners { margin-left: 0; }
-  .res-g5 { margin-left: 0; grid-template-columns: auto 1fr; }
-  .res-g5 > svg { display: none; }
   .res-awards-grid > article { min-height: 0; padding: 26px 18px; }
   .res-awards-grid header { grid-template-columns: 35px 1fr; gap: 10px; }
   .res-awards-grid h3 { font-size: 31px; }
