@@ -354,11 +354,7 @@ function consolidarResultadosPublicos(PDO $db, array $torneio): array
         'metadata' => [
             'regra_colocacao' => 'A etapa de eliminação define a colocação; em eliminações equivalentes, vale a melhor posição na classificação da Primeira Fase.',
             'campanha_reordena' => false, 'fair_play_representacao' => 'quantidade_de_faltas',
-            'zona_classificatoria' => $categoria === 'misto' ? [
-                'codigo' => 'G5', 'ate_posicao' => 5,
-                'nome' => 'Zona classificatória para o 8º Campeonato Latinoamericano de Bike Polo no Peru',
-                'url' => 'https://www.instagram.com/p/Dcw7EjpMHwt/',
-            ] : null,
+            'zona_classificatoria' => null,
         ],
         'artilharia' => calcularArtilharia($db, $torneioId, 'torneio'),
         'fair_play_times' => calcularFairPlayTimes($db, $torneioId, 'torneio'),
